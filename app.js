@@ -38,6 +38,10 @@ let hls = null;
 let hudTimeout = null;
 let isCurrentStreamLive = false;
 
+// Zustand fuer beschleunigtes Spulen nach 2 Sekunden Gedrueckthalten
+let seekHoldKey = null;
+let seekHoldStartTime = 0;
+
 // DOM-Elemente
 const video = document.getElementById('video-player');
 const playerOverlay = document.getElementById('player-overlay');
@@ -156,7 +160,7 @@ function setupMediathekSearch() {
         row.tabIndex = 0;
         row.innerHTML = `
           <div>
-            <div class="result-meta">${item.channel} &bull; ${item.topic} &bull; ${durationMin} Min.</div>
+            <div class="result-meta">${item.channel} • ${item.topic} • ${durationMin} Min.</div>
             <div class="result-title">${item.title}</div>
           </div>
         `;
@@ -172,10 +176,7 @@ function setupMediathekSearch() {
 
   btn.addEventListener('click', performSearch);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.keyCode === 13) {
-      e.preventDefault();
-      performSearch();
-    }
+    if (e.key === 'Enter' || e.keyCode === 13) performSearch();
   });
 }
 
@@ -262,6 +263,8 @@ function playStream(url, title, isLive = false) {
 }
 
 function stopStream() {
+  seekHoldKey = null;
+  seekHoldStartTime = 0;
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -301,8 +304,8 @@ function getVisibleFocusables() {
 function updateFocusables() {
   const items = getVisibleFocusables();
   if (items.length > 0 && !items.includes(document.activeElement)) {
-    const firstContentItem = items.find((el) => !el.closest('#sidebar')) || items[0];
-    firstContentItem.focus();
+    const contentItem = items.find((el) => el.closest('#content'));
+    (contentItem || items[0]).focus();
   }
 }
 
@@ -311,6 +314,27 @@ function findNext2DElement(current, direction) {
   const cRect = current.getBoundingClientRect();
   const cCenterX = cRect.left + cRect.width / 2;
   const cCenterY = cRect.top + cRect.height / 2;
+
+  // Spezialfall: Von der linken Seitenleiste nach rechts in den aktiven Inhaltsbereich wechseln
+  if (direction === 'ArrowRight' && current.closest('#sidebar')) {
+    const contentItems = items.filter((el) => el.closest('#content'));
+    if (contentItems.length > 0) {
+      let bestContentEl = null;
+      let bestContentScore = Infinity;
+
+      contentItems.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const score = (centerX - cCenterX) + Math.abs(centerY - cCenterY) * 1.5;
+        if (score < bestContentScore) {
+          bestContentScore = score;
+          bestContentEl = el;
+        }
+      });
+      return bestContentEl || contentItems[0];
+    }
+  }
 
   let bestCandidate = null;
   let bestScore = Infinity;
@@ -345,16 +369,32 @@ function findNext2DElement(current, direction) {
     }
   });
 
+  // Fallback: Links im Content -> zurueck in die Seitenleiste
   if (!bestCandidate && direction === 'ArrowLeft' && !current.closest('#sidebar')) {
-    bestCandidate = document.querySelector('#sidebar .nav-btn.active') || document.querySelector('#sidebar .nav-btn');
+    bestCandidate =
+      document.querySelector('#sidebar .nav-btn.active') ||
+      document.querySelector('#sidebar .nav-btn');
   }
 
   return bestCandidate;
 }
 
+document.addEventListener('keyup', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    seekHoldKey = null;
+    seekHoldStartTime = 0;
+  }
+});
+
 document.addEventListener('keydown', (e) => {
+  const activeEl = document.activeElement;
+
   // LG webOS Zurueck-Taste (461) oder Escape/Backspace
-  if (e.keyCode === 461 || e.key === 'Escape' || (e.key === 'Backspace' && document.activeElement.tagName !== 'INPUT')) {
+  if (
+    e.keyCode === 461 ||
+    e.key === 'Escape' ||
+    (e.key === 'Backspace' && activeEl && activeEl.tagName !== 'INPUT')
+  ) {
     if (!playerOverlay.classList.contains('hidden')) {
       e.preventDefault();
       stopStream();
@@ -369,33 +409,40 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.keyCode === 13) {
       e.preventDefault();
       video.paused ? video.play() : video.pause();
-    } else if (e.key === 'ArrowRight') {
-      video.currentTime += 15;
-      updateTimelineUI();
-    } else if (e.key === 'ArrowLeft') {
-      video.currentTime -= 15;
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const now = Date.now();
+      if (!e.repeat || seekHoldKey !== e.key) {
+        seekHoldKey = e.key;
+        seekHoldStartTime = now;
+      }
+
+      const holdDurationMs = now - seekHoldStartTime;
+      const stepSeconds = holdDurationMs >= 2000 ? 60 : 15;
+      const delta = e.key === 'ArrowRight' ? stepSeconds : -stepSeconds;
+
+      video.currentTime += delta;
       updateTimelineUI();
     }
     return;
   }
 
-  // OK-Taste / Enter loest Klick auf fokussiertem Element aus
+  // OK / Enter auf fokussiertem Element ausloesen
   if (e.key === 'Enter' || e.keyCode === 13) {
-    const active = document.activeElement;
-    if (active && active.classList.contains('focusable') && active.tagName !== 'INPUT') {
+    if (activeEl && activeEl.classList.contains('focusable') && activeEl.tagName !== 'INPUT') {
       e.preventDefault();
-      active.click();
+      activeEl.click();
     }
     return;
   }
 
   // 2D-Navigation
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
-    if (document.activeElement.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    if (activeEl && activeEl.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       return;
     }
     e.preventDefault();
-    const nextEl = findNext2DElement(document.activeElement, e.key);
+    const nextEl = findNext2DElement(activeEl || document.body, e.key);
     if (nextEl) {
       nextEl.focus();
       nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });

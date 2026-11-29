@@ -21,13 +21,13 @@ body {
 /* Seitenleiste */
 #sidebar {
   width: 300px;
+  flex-shrink: 0;
   background-color: #1a1d21;
   padding: 40px 25px;
   display: flex;
   flex-direction: column;
   gap: 20px;
   border-right: 2px solid #2a2e35;
-  flex-shrink: 0;
 }
 
 .logo {
@@ -74,54 +74,63 @@ h1 {
   margin-bottom: 30px;
 }
 
-/* Sender-Grid: 2 Kacheln pro Zeile */
+/* Sender-Grid mit konfigurierbarer Spaltenanzahl */
 .grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 24px;
 }
 
+.grid.cols-1 { grid-template-columns: repeat(1, 1fr); }
+.grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
 .channel-card {
   background-color: #1e2228;
   border: 4px solid transparent;
   border-radius: 16px;
-  padding: 22px 26px;
-  height: 175px;
+  padding: 20px 24px;
+  height: 195px;
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: 26px;
+  gap: 24px;
   overflow: hidden;
   transition: transform 0.15s ease, background-color 0.15s ease;
 }
 
-/* Linke Spalte in der Kachel: Logo + Name */
+/* Linke Spalte in der Kachel: Logo + Sendername */
 .channel-left {
-  width: 210px;
+  width: 170px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   justify-content: center;
+  text-align: center;
   gap: 10px;
+  border-right: 2px solid #2b303a;
+  padding-right: 18px;
+  height: 100%;
 }
 
 .channel-logo-box {
-  height: 58px;
+  height: 64px;
   width: 100%;
   display: flex;
   align-items: center;
-  overflow: hidden;
+  justify-content: center;
 }
 
 .channel-logo-box svg,
 .channel-logo-img {
-  height: 54px !important;
-  width: auto !important;
-  max-width: 190px !important;
-  max-height: 54px !important;
+  height: 54px;
+  width: auto;
+  max-width: 150px;
   object-fit: contain;
   display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 
 .channel-logo-badge {
@@ -133,16 +142,16 @@ h1 {
   font-size: 20px;
   font-weight: 800;
   color: #ffffff;
-  max-width: 100%;
-  white-space: nowrap;
+  max-width: 150px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .channel-name {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: bold;
-  color: #e8ecf2;
+  color: #e4e8f0;
   width: 100%;
   white-space: nowrap;
   overflow: hidden;
@@ -154,35 +163,29 @@ h1 {
   flex: 1;
   min-width: 0;
   height: 100%;
-  background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
-  padding: 14px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-}
-
-.epg-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
+  padding: 4px 0;
 }
 
 .epg-time {
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   color: #4da3ff;
   font-variant-numeric: tabular-nums;
+  margin-bottom: 6px;
 }
 
 .epg-title {
   font-size: 25px;
   font-weight: 700;
   color: #ffffff;
-  white-space: nowrap;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .epg-subtitle {
@@ -191,15 +194,16 @@ h1 {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin-top: 4px;
 }
 
 .epg-progress-track {
   width: 100%;
   height: 8px;
-  background-color: rgba(255, 255, 255, 0.14);
+  background-color: #2d333f;
   border-radius: 4px;
   overflow: hidden;
-  margin-top: 6px;
+  margin-top: 10px;
 }
 
 .epg-progress-fill {
@@ -207,7 +211,155 @@ h1 {
   width: 0%;
   background-color: #4da3ff;
   border-radius: 4px;
-  transition: width 0.4s ease;
+  transition: width 0.5s ease;
+}
+
+/* Kompaktere Darstellung bei 3 oder 4 Spalten */
+.grid.cols-3 .channel-card,
+.grid.cols-4 .channel-card {
+  padding: 16px;
+  gap: 14px;
+  height: 175px;
+}
+
+.grid.cols-3 .channel-left,
+.grid.cols-4 .channel-left {
+  width: 115px;
+  padding-right: 12px;
+}
+
+.grid.cols-4 .epg-title {
+  font-size: 21px;
+}
+
+/* Einstellungen */
+.settings-card {
+  background-color: #1a1d21;
+  border: 2px solid #2a2e35;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 30px;
+}
+
+.settings-card h2 {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.settings-desc {
+  font-size: 21px;
+  color: #9aa3b2;
+  margin-bottom: 22px;
+}
+
+.settings-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.column-options {
+  display: flex;
+  gap: 20px;
+}
+
+.col-opt-btn {
+  background-color: #242932;
+  border: 4px solid transparent;
+  color: #e0e4eb;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 16px 32px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.col-opt-btn.selected {
+  background-color: #1f3b5c;
+  border-color: #4da3ff;
+  color: #ffffff;
+}
+
+.secondary-btn {
+  background-color: #282e38;
+  border: 4px solid transparent;
+  color: #e0e4eb;
+  font-size: 22px;
+  font-weight: 600;
+  padding: 14px 24px;
+  border-radius: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-channel-row {
+  background-color: #1e2228;
+  border: 2px solid #2b303a;
+  border-radius: 12px;
+  padding: 14px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.settings-channel-row.is-hidden {
+  opacity: 0.45;
+}
+
+.settings-channel-info {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.settings-pos {
+  font-size: 22px;
+  font-weight: bold;
+  color: #4da3ff;
+  width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-color-dot {
+  width: 16px;
+  height: 36px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.settings-channel-name {
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.settings-actions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.order-btn {
+  background-color: #282e38;
+  border: 4px solid transparent;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: bold;
+  padding: 10px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.order-btn.toggle-vis.off {
+  color: #ff6b6b;
 }
 
 /* Mediathek Suche */
@@ -307,47 +459,39 @@ h1 {
 
 .player-hud-header {
   display: flex;
-  flex-direction: row;
   justify-content: space-between;
   align-items: flex-start;
   gap: 30px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
-.player-title-block {
+.player-hud-titles {
   flex: 1;
   min-width: 0;
 }
 
 #player-title {
   font-size: 36px;
-  font-weight: 700;
-  color: #ffffff;
+  font-weight: bold;
   margin-bottom: 6px;
 }
 
 #player-epg-info {
-  font-size: 23px;
-  color: #9ecbff;
+  font-size: 22px;
+  color: #4da3ff;
 }
 
-/* Untertitel Button oben rechts im Player-HUD */
-#subtitle-btn,
-.subtitle-btn {
+/* Untertitel-Schaltfläche im Player-HUD */
+#subtitle-btn {
   flex-shrink: 0;
-  font-family: inherit;
-  font-size: 24px !important;
-  font-weight: 700;
-  line-height: 1.2;
-  padding: 16px 30px !important;
-  min-width: 170px;
+  font-size: 24px;
+  font-weight: bold;
+  padding: 14px 28px;
   border-radius: 12px;
   border: 4px solid rgba(255, 255, 255, 0.35);
-  background-color: #232830;
+  background-color: rgba(30, 34, 40, 0.9);
   color: #ffffff;
   cursor: pointer;
-  text-align: center;
-  transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 #subtitle-btn.active {
@@ -358,13 +502,6 @@ h1 {
 
 #subtitle-btn.disabled {
   opacity: 0.45;
-}
-
-#subtitle-btn:focus {
-  outline: none;
-  border-color: #ffffff !important;
-  box-shadow: 0 0 0 4px rgba(77, 163, 255, 0.7);
-  transform: scale(1.05);
 }
 
 /* Timeshift / Positionsbalken */

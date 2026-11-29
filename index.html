@@ -12,13 +12,14 @@
       <div class="logo">Zapp</div>
       <button class="nav-btn focusable active" data-tab="live">Live-TV</button>
       <button class="nav-btn focusable" data-tab="mediathek">Mediathek</button>
+      <button class="nav-btn focusable" data-tab="settings">Einstellungen</button>
     </nav>
 
     <main id="content">
       <!-- Live-TV Ansicht -->
       <section id="view-live" class="view active">
         <h1>Live-TV Sender</h1>
-        <div id="channel-grid" class="grid">Lade Senderliste...</div>
+        <div id="channel-grid" class="grid cols-2">Lade Senderliste...</div>
       </section>
 
       <!-- Mediathek Ansicht -->
@@ -30,6 +31,33 @@
         </div>
         <div id="mediathek-results" class="list"></div>
       </section>
+
+      <!-- Einstellungen Ansicht -->
+      <section id="view-settings" class="view">
+        <h1>Einstellungen</h1>
+
+        <div class="settings-card">
+          <h2>Ansicht: Spalten im Live-TV</h2>
+          <p class="settings-desc">Wähle, wie viele Sender-Kacheln nebeneinander angezeigt werden sollen.</p>
+          <div class="column-options" id="column-options">
+            <button class="col-opt-btn focusable" data-cols="1">1 Spalte</button>
+            <button class="col-opt-btn focusable" data-cols="2">2 Spalten</button>
+            <button class="col-opt-btn focusable" data-cols="3">3 Spalten</button>
+            <button class="col-opt-btn focusable" data-cols="4">4 Spalten</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header-row">
+            <div>
+              <h2>Senderreihenfolge &amp; Sichtbarkeit</h2>
+              <p class="settings-desc">Nutze die Pfeile zum Sortieren oder blende nicht benötigte Sender aus.</p>
+            </div>
+            <button id="reset-order-btn" class="secondary-btn focusable">Standard wiederherstellen</button>
+          </div>
+          <div id="settings-channel-list" class="settings-list"></div>
+        </div>
+      </section>
     </main>
 
     <!-- Vollbild Video-Overlay -->
@@ -37,11 +65,11 @@
       <video id="video-player" autoplay crossorigin="anonymous"></video>
       <div id="player-hud">
         <div class="player-hud-header">
-          <div class="player-title-block">
+          <div class="player-hud-titles">
             <h2 id="player-title">Sendungstitel</h2>
             <div id="player-epg-info"></div>
           </div>
-          <button id="subtitle-btn" class="subtitle-btn" tabindex="0">UT: Aus</button>
+          <button id="subtitle-btn" class="focusable" tabindex="0">UT: Aus</button>
         </div>
 
         <!-- Positions- und Timeshift-Balken -->
@@ -54,7 +82,7 @@
           <span id="player-time-right">LIVE</span>
         </div>
 
-        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch/Runter: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
+        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch/Runter: UT-Schalter • OK: Pause/Play • Zurück: Beenden</p>
       </div>
     </div>
   </div>

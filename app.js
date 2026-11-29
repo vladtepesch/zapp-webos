@@ -1,25 +1,63 @@
 const ZAPP_CHANNELS_URL = 'https://raw.githubusercontent.com/mediathekview/zapp/main/app/src/main/res/raw/channels.json';
-const MEDIATHEK_API_URL = 'https://mediathekviewweb.de';
+const MEDIATHEK_API_URL = 'https://mediathekviewweb.de/api/query';
+
+// Offizielle Sender-Logos (Wikimedia Commons SVGs) als Ergaenzung zu Zapps Farb-Badges
+const CHANNEL_LOGOS = {
+  das_erste: 'https://upload.wikimedia.org/wikipedia/commons/5/56/Das_Erste-Logo_klein.svg',
+  zdf: 'https://upload.wikimedia.org/wikipedia/commons/c/c1/ZDF_logo.svg',
+  zdf_info: 'https://upload.wikimedia.org/wikipedia/commons/8/87/ZDFinfo_2011.svg',
+  zdf_neo: 'https://upload.wikimedia.org/wikipedia/commons/c/cc/ZDFneo_2017.svg',
+  arte: 'https://upload.wikimedia.org/wikipedia/commons/0/0e/Arte_Logo_2011.svg',
+  dreisat: 'https://upload.wikimedia.org/wikipedia/commons/f/f2/3sat-Logo.svg',
+  phoenix: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Phoenix_Logo_2018.svg',
+  kika: 'https://upload.wikimedia.org/wikipedia/commons/f/f5/KiKA_2012.svg',
+  tagesschau24: 'https://upload.wikimedia.org/wikipedia/commons/6/68/Tagesschau24_Logo_2014.svg',
+  one: 'https://upload.wikimedia.org/wikipedia/commons/4/4e/ARD_One_Logo_2016.svg',
+  ard_alpha: 'https://upload.wikimedia.org/wikipedia/commons/4/4b/ARD-alpha_Logo_2014.svg',
+  br_nord: 'https://upload.wikimedia.org/wikipedia/commons/9/98/BR_Fernsehen_2016.svg',
+  br_sued: 'https://upload.wikimedia.org/wikipedia/commons/9/98/BR_Fernsehen_2016.svg',
+  hr: 'https://upload.wikimedia.org/wikipedia/commons/7/7c/Hr-fernsehen_Logo_2016.svg',
+  mdr_sachsen: 'https://upload.wikimedia.org/wikipedia/commons/6/64/MDR_Fernsehen_Logo_2017.svg',
+  mdr_sachsen_anhalt: 'https://upload.wikimedia.org/wikipedia/commons/6/64/MDR_Fernsehen_Logo_2017.svg',
+  mdr_thueringen: 'https://upload.wikimedia.org/wikipedia/commons/6/64/MDR_Fernsehen_Logo_2017.svg',
+  ndr_hh: 'https://upload.wikimedia.org/wikipedia/commons/0/08/NDR_Dachmarke.svg',
+  ndr_mv: 'https://upload.wikimedia.org/wikipedia/commons/0/08/NDR_Dachmarke.svg',
+  ndr_nds: 'https://upload.wikimedia.org/wikipedia/commons/0/08/NDR_Dachmarke.svg',
+  ndr_sh: 'https://upload.wikimedia.org/wikipedia/commons/0/08/NDR_Dachmarke.svg',
+  rbb_berlin: 'https://upload.wikimedia.org/wikipedia/commons/7/79/Rbb_Fernsehen_Logo_2017.08.svg',
+  rbb_brandenburg: 'https://upload.wikimedia.org/wikipedia/commons/7/79/Rbb_Fernsehen_Logo_2017.08.svg',
+  sr: 'https://upload.wikimedia.org/wikipedia/commons/8/83/SR_Fernsehen_2016.svg',
+  swr_bw: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/SWR_Fernsehen_Logo.svg',
+  swr_rp: 'https://upload.wikimedia.org/wikipedia/commons/6/6f/SWR_Fernsehen_Logo.svg',
+  wdr: 'https://upload.wikimedia.org/wikipedia/commons/9/9b/WDR_Dachmarke.svg',
+  dw: 'https://upload.wikimedia.org/wikipedia/commons/7/75/Deutsche_Welle_symbol_2012.svg',
+  parlamentsfernsehen_1: 'https://upload.wikimedia.org/wikipedia/commons/b/b5/Deutscher_Bundestag_logo.svg'
+};
 
 let hls = null;
 let hudTimeout = null;
-let currentFocusIndex = 0;
+let isCurrentStreamLive = false;
 
 // DOM-Elemente
 const video = document.getElementById('video-player');
 const playerOverlay = document.getElementById('player-overlay');
 const playerHud = document.getElementById('player-hud');
 const playerTitle = document.getElementById('player-title');
+const timeLeftEl = document.getElementById('player-time-left');
+const timeRightEl = document.getElementById('player-time-right');
+const progressFill = document.getElementById('progress-fill');
+const progressThumb = document.getElementById('progress-thumb');
 
 // Initialisierung
 document.addEventListener('DOMContentLoaded', () => {
   loadChannels();
   setupNavigation();
   setupMediathekSearch();
+  setupPlayerTimeline();
   updateFocusables();
 });
 
-// 1. Senderliste direkt aus dem mediathekview/zapp Repo laden
+// 1. Senderliste + Logos laden
 async function loadChannels() {
   const grid = document.getElementById('channel-grid');
   try {
@@ -29,24 +67,46 @@ async function loadChannels() {
 
     channels.forEach((channel) => {
       if (!channel.stream_url) return;
+
       const card = document.createElement('div');
       card.className = 'channel-card focusable';
       card.tabIndex = 0;
-      if (channel.color) {
-        card.style.borderLeft = `10px solid ${channel.color}`;
+
+      const accentColor = channel.color || '#4da3ff';
+      card.style.borderLeft = `10px solid ${accentColor}`;
+
+      const logoBox = document.createElement('div');
+      logoBox.className = 'channel-logo-box';
+
+      const logoUrl = CHANNEL_LOGOS[channel.id];
+      if (logoUrl) {
+        const img = document.createElement('img');
+        img.className = 'channel-logo-img';
+        img.src = logoUrl;
+        img.alt = channel.name;
+        img.onerror = () => {
+          logoBox.innerHTML = `<span class="channel-logo-badge" style="background:${accentColor}">${channel.name}</span>`;
+        };
+        logoBox.appendChild(img);
+      } else {
+        logoBox.innerHTML = `<span class="channel-logo-badge" style="background:${accentColor}">${channel.name}</span>`;
       }
 
-      card.innerHTML = `
+      const infoBox = document.createElement('div');
+      infoBox.innerHTML = `
         <div class="channel-name">${channel.name}</div>
         <div class="channel-subtitle">${channel.subtitle || 'Live-Stream'}</div>
       `;
 
-      card.addEventListener('click', () => playStream(channel.stream_url, channel.name));
+      card.appendChild(logoBox);
+      card.appendChild(infoBox);
+      card.addEventListener('click', () => playStream(channel.stream_url, channel.name, true));
       grid.appendChild(card);
     });
+
     updateFocusables();
   } catch (err) {
-    grid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte Internetverbindung prüfen.';
+    grid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte Internetverbindung pruefen.';
   }
 }
 
@@ -96,12 +156,12 @@ function setupMediathekSearch() {
         row.tabIndex = 0;
         row.innerHTML = `
           <div>
-            <div class="result-meta">${item.channel} • ${item.topic} • ${durationMin} Min.</div>
+            <div class="result-meta">${item.channel} &bull; ${item.topic} &bull; ${durationMin} Min.</div>
             <div class="result-title">${item.title}</div>
           </div>
         `;
 
-        row.addEventListener('click', () => playStream(videoUrl, `${item.channel}: ${item.title}`));
+        row.addEventListener('click', () => playStream(videoUrl, `${item.channel}: ${item.title}`, false));
         resultsContainer.appendChild(row);
       });
       updateFocusables();
@@ -112,14 +172,75 @@ function setupMediathekSearch() {
 
   btn.addEventListener('click', performSearch);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') performSearch();
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      performSearch();
+    }
   });
 }
 
-// 3. Video-Player (HLS & MP4)
-function playStream(url, title) {
+// 3. Video-Player & Positionsbalken (Timeshift bei Live-Streams)
+function formatTime(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Math.abs(totalSeconds)));
+  const hours = Math.floor(sec / 3600);
+  const minutes = Math.floor((sec % 3600) / 60);
+  const seconds = sec % 60;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+    : `${pad(minutes)}:${pad(seconds)}`;
+}
+
+function updateTimelineUI() {
+  if (playerOverlay.classList.contains('hidden')) return;
+
+  if (isCurrentStreamLive) {
+    if (video.seekable && video.seekable.length > 0) {
+      const start = video.seekable.start(0);
+      const liveEdge = video.seekable.end(video.seekable.length - 1);
+      const windowLength = Math.max(1, liveEdge - start);
+      const offsetBehindLive = Math.max(0, liveEdge - video.currentTime);
+
+      timeLeftEl.textContent = offsetBehindLive < 3 ? '-00:00' : `-${formatTime(offsetBehindLive)}`;
+      timeRightEl.textContent = 'LIVE';
+      timeRightEl.classList.toggle('is-live', offsetBehindLive < 5);
+
+      const ratio = Math.min(1, Math.max(0, (video.currentTime - start) / windowLength));
+      const pct = (ratio * 100).toFixed(2);
+      progressFill.style.width = `${pct}%`;
+      progressThumb.style.left = `${pct}%`;
+    } else {
+      timeLeftEl.textContent = '-00:00';
+      timeRightEl.textContent = 'LIVE';
+      timeRightEl.classList.add('is-live');
+      progressFill.style.width = '100%';
+      progressThumb.style.left = '100%';
+    }
+  } else {
+    const duration = video.duration || 0;
+    const current = video.currentTime || 0;
+    timeLeftEl.textContent = formatTime(current);
+    timeRightEl.textContent = formatTime(duration);
+    timeRightEl.classList.remove('is-live');
+
+    const pct = duration > 0 ? Math.min(100, (current / duration) * 100).toFixed(2) : 0;
+    progressFill.style.width = `${pct}%`;
+    progressThumb.style.left = `${pct}%`;
+  }
+}
+
+function setupPlayerTimeline() {
+  video.addEventListener('timeupdate', updateTimelineUI);
+  video.addEventListener('progress', updateTimelineUI);
+  video.addEventListener('seeking', updateTimelineUI);
+}
+
+function playStream(url, title, isLive = false) {
+  isCurrentStreamLive = isLive;
   playerTitle.textContent = title;
   playerOverlay.classList.remove('hidden');
+  updateTimelineUI();
   showHud();
 
   if (hls) {
@@ -128,7 +249,9 @@ function playStream(url, title) {
   }
 
   if (url.includes('.m3u8') && Hls.isSupported()) {
-    hls = new Hls();
+    hls = new Hls({
+      liveSyncDurationCount: 3
+    });
     hls.loadSource(url);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => video.play());
@@ -152,10 +275,10 @@ function stopStream() {
 function showHud() {
   playerHud.classList.remove('fade');
   clearTimeout(hudTimeout);
-  hudTimeout = setTimeout(() => playerHud.classList.add('fade'), 4000);
+  hudTimeout = setTimeout(() => playerHud.classList.add('fade'), 4500);
 }
 
-// 4. Tab-Wechsel & D-Pad Fernbedienungs-Steuerung
+// 4. Tab-Wechsel & 2D-Raster-Navigation fuer Fernbedienung
 function setupNavigation() {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -178,12 +301,59 @@ function getVisibleFocusables() {
 function updateFocusables() {
   const items = getVisibleFocusables();
   if (items.length > 0 && !items.includes(document.activeElement)) {
-    items[0].focus();
+    const firstContentItem = items.find((el) => !el.closest('#sidebar')) || items[0];
+    firstContentItem.focus();
   }
 }
 
+function findNext2DElement(current, direction) {
+  const items = getVisibleFocusables().filter((el) => el !== current);
+  const cRect = current.getBoundingClientRect();
+  const cCenterX = cRect.left + cRect.width / 2;
+  const cCenterY = cRect.top + cRect.height / 2;
+
+  let bestCandidate = null;
+  let bestScore = Infinity;
+
+  items.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const dx = centerX - cCenterX;
+    const dy = centerY - cCenterY;
+
+    let isValid = false;
+    let score = Infinity;
+
+    if (direction === 'ArrowDown' && dy > 20) {
+      isValid = true;
+      score = dy + Math.abs(dx) * 2.5;
+    } else if (direction === 'ArrowUp' && dy < -20) {
+      isValid = true;
+      score = Math.abs(dy) + Math.abs(dx) * 2.5;
+    } else if (direction === 'ArrowRight' && dx > 20 && Math.abs(dy) < cRect.height * 0.6) {
+      isValid = true;
+      score = dx + Math.abs(dy) * 3;
+    } else if (direction === 'ArrowLeft' && dx < -20 && Math.abs(dy) < cRect.height * 0.6) {
+      isValid = true;
+      score = Math.abs(dx) + Math.abs(dy) * 3;
+    }
+
+    if (isValid && score < bestScore) {
+      bestScore = score;
+      bestCandidate = el;
+    }
+  });
+
+  if (!bestCandidate && direction === 'ArrowLeft' && !current.closest('#sidebar')) {
+    bestCandidate = document.querySelector('#sidebar .nav-btn.active') || document.querySelector('#sidebar .nav-btn');
+  }
+
+  return bestCandidate;
+}
+
 document.addEventListener('keydown', (e) => {
-  // LG webOS Zurück-Taste (461) oder Escape/Backspace
+  // LG webOS Zurueck-Taste (461) oder Escape/Backspace
   if (e.keyCode === 461 || e.key === 'Escape' || (e.key === 'Backspace' && document.activeElement.tagName !== 'INPUT')) {
     if (!playerOverlay.classList.contains('hidden')) {
       e.preventDefault();
@@ -196,31 +366,39 @@ document.addEventListener('keydown', (e) => {
   // Steuerung im Vollbild-Player
   if (!playerOverlay.classList.contains('hidden')) {
     showHud();
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
       video.paused ? video.play() : video.pause();
     } else if (e.key === 'ArrowRight') {
       video.currentTime += 15;
+      updateTimelineUI();
     } else if (e.key === 'ArrowLeft') {
       video.currentTime -= 15;
+      updateTimelineUI();
     }
     return;
   }
 
-  // Einfache D-Pad Navigation durch alle sichtbaren Elemente
-  const items = getVisibleFocusables();
-  const idx = items.indexOf(document.activeElement);
-  if (idx === -1) return;
+  // OK-Taste / Enter loest Klick auf fokussiertem Element aus
+  if (e.key === 'Enter' || e.keyCode === 13) {
+    const active = document.activeElement;
+    if (active && active.classList.contains('focusable') && active.tagName !== 'INPUT') {
+      e.preventDefault();
+      active.click();
+    }
+    return;
+  }
 
-  if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+  // 2D-Navigation
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    if (document.activeElement.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      return;
+    }
     e.preventDefault();
-    const next = items[(idx + 1) % items.length];
-    next.focus();
-    next.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-    if (document.activeElement.tagName === 'INPUT') return;
-    e.preventDefault();
-    const prev = items[(idx - 1 + items.length) % items.length];
-    prev.focus();
-    prev.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    const nextEl = findNext2DElement(document.activeElement, e.key);
+    if (nextEl) {
+      nextEl.focus();
+      nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
 });

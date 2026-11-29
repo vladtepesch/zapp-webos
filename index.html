@@ -36,9 +36,12 @@
     <div id="player-overlay" class="hidden">
       <video id="video-player" autoplay crossorigin="anonymous"></video>
       <div id="player-hud">
-        <div id="player-header">
-          <h2 id="player-title">Sendungstitel</h2>
-          <button id="subtitle-toggle-btn" class="hud-btn" tabindex="0">UT: Aus</button>
+        <div class="player-hud-header">
+          <div class="player-title-block">
+            <h2 id="player-title">Sendungstitel</h2>
+            <div id="player-epg-info"></div>
+          </div>
+          <button id="subtitle-btn" class="subtitle-btn" tabindex="0">UT: Aus</button>
         </div>
 
         <!-- Positions- und Timeshift-Balken -->
@@ -51,7 +54,7 @@
           <span id="player-time-right">LIVE</span>
         </div>
 
-        <p id="player-subtitle">Links/Rechts: Spulen • Hoch/Runter: UT-Schalter • OK: Pause/Play/UT • Zurück: Beenden</p>
+        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch/Runter: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
       </div>
     </div>
   </div>

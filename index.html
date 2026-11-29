@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <title>Zapp webOS</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="hls.min.js"></script>
+</head>
+<body>
+  <div id="app">
+    <nav id="sidebar">
+      <div class="logo">Zapp</div>
+      <button class="nav-btn focusable active" data-tab="live">Live-TV</button>
+      <button class="nav-btn focusable" data-tab="mediathek">Mediathek</button>
+    </nav>
+
+    <main id="content">
+      <!-- Live-TV Ansicht -->
+      <section id="view-live" class="view active">
+        <h1>Live-TV Sender</h1>
+        <div id="channel-grid" class="grid">Lade Senderliste aus GitHub...</div>
+      </section>
+
+      <!-- Mediathek Ansicht -->
+      <section id="view-mediathek" class="view">
+        <h1>Mediathek Suche</h1>
+        <div class="search-bar">
+          <input type="text" id="search-input" class="focusable" placeholder="Sendung, Thema oder Sender suchen...">
+          <button id="search-btn" class="focusable">Suchen</button>
+        </div>
+        <div id="mediathek-results" class="list"></div>
+      </section>
+    </main>
+
+    <!-- Vollbild Video-Overlay -->
+    <div id="player-overlay" class="hidden">
+      <video id="video-player" autoplay></video>
+      <div id="player-hud">
+        <h2 id="player-title">Sendungstitel</h2>
+        <p id="player-subtitle">Drücke ZURÜCK zum Beenden • OK für Pause/Play</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

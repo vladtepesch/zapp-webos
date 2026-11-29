@@ -1,0 +1,15 @@
+{
+  "id": "de.mediathekview.zapp.webos",
+  "version": "1.0.0",
+  "vendor": "MediathekView Community",
+  "type": "web",
+  "main": "index.html",
+  "title": "MediathekView Zapp webOS",
+  "icon": "icon.png",
+  "largeIcon": "iconlarge.png",
+  "iconColor": "#df0079",
+  "splashBackground": "splash.png",
+  "bgColor": "#393939",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true
+}

@@ -1,52 +1,27 @@
 const ZAPP_CHANNELS_URL = 'https://' + 'raw.githubusercontent.com/mediathekview/zapp/main/app/src/main/res/raw/channels.json';
-const ZAPP_DRAWABLE_BASE = 'https://' + 'raw.githubusercontent.com/mediathekview/zapp/main/app/src/main/res/drawable/';
-const ZAPP_EPG_API_BASE = 'https://' + 'api.zapp.mediathekview.de/v1/shows/';
+const ZAPP_EPG_BASE_URL = 'https://' + 'api.zapp.mediathekview.de/v1/shows/';
 const MEDIATHEK_API_URL = 'https://' + 'mediathekviewweb.de/api/query';
 
-const STORAGE_KEY_COLS = 'zapp_webos_columns';
-const STORAGE_KEY_ORDER = 'zapp_webos_channel_order';
-const STORAGE_KEY_HIDDEN = 'zapp_webos_hidden_channels';
-
-const CHANNEL_STREAM_OVERRIDES = {
-  tagesschau24: 'https://' + 'tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8',
-  one: 'https://' + 'mcdn.one.ard.de/ardone/hls/master.m3u8',
-  ndr_hh: 'https://' + 'mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8',
-  ndr_mv: 'https://' + 'mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8',
-  ndr_nds: 'https://' + 'mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8',
-  ndr_sh: 'https://' + 'mcdn.ndr.de/ndr/hls/ndr_fs/ndr_sh/master.m3u8'
-};
-
-const LOGO_ID_ALIASES = {
-  br_nord: 'br',
-  br_sued: 'br',
-  mdr_sachsen: 'mdr',
-  mdr_sachsen_anhalt: 'mdr',
-  mdr_thueringen: 'mdr',
-  ndr_hh: 'ndr',
-  ndr_mv: 'ndr',
-  ndr_nds: 'ndr',
-  ndr_sh: 'ndr',
-  rbb_berlin: 'rbb',
-  rbb_brandenburg: 'rbb',
-  swr_bw: 'swr',
-  swr_rp: 'swr',
-  parlamentsfernsehen_1: 'parlamentsfernsehen',
-  parlamentsfernsehen_2: 'parlamentsfernsehen'
-};
+const STORAGE_KEY_ORDER = 'zapp_channel_order_v1';
+const STORAGE_KEY_HIDDEN = 'zapp_hidden_channels_v1';
+const STORAGE_KEY_COLS = 'zapp_grid_columns_v1';
 
 let hls = null;
 let hudTimeout = null;
-let epgRefreshTimer = null;
-let playerEpgRefreshTimer = null;
+let epgRefreshInterval = null;
+let playerEpgTimeout = null;
+
 let isCurrentStreamLive = false;
 let currentLiveChannel = null;
 let subtitlesEnabled = false;
+let externalVttTrackUrl = null;
 let seekHoldStartTime = 0;
-let lastSeekDirection = null;
 
-let rawChannels = [];
+let allChannels = [];
+let channelOrder = [];
+let hiddenChannelIds = new Set();
+let gridColumns = 2;
 const epgCache = {};
-const logoSvgCache = {};
 
 // DOM-Elemente
 const video = document.getElementById('video-player');
@@ -59,99 +34,240 @@ const timeLeftEl = document.getElementById('player-time-left');
 const timeRightEl = document.getElementById('player-time-right');
 const progressFill = document.getElementById('progress-fill');
 const progressThumb = document.getElementById('progress-thumb');
-const channelGrid = document.getElementById('channel-grid');
 
 // Initialisierung
 document.addEventListener('DOMContentLoaded', () => {
-  applySavedColumnCount();
+  loadUserPreferences();
+  applyGridColumns(gridColumns);
   loadChannels();
   setupNavigation();
-  setupSettingsUI();
   setupMediathekSearch();
+  setupSettingsView();
   setupPlayerTimeline();
-  setupSubtitleControls();
+  setupSubtitleToggle();
   updateFocusables();
 });
 
-// --- Einstellungen: Spalten & Senderreihenfolge ---
-function getSavedColumns() {
-  const val = parseInt(localStorage.getItem(STORAGE_KEY_COLS), 10);
-  return [1, 2, 3, 4].includes(val) ? val : 2;
+// 0. Einstellungen laden & speichern
+function loadUserPreferences() {
+  try {
+    const savedOrder = JSON.parse(localStorage.getItem(STORAGE_KEY_ORDER) || '[]');
+    if (Array.isArray(savedOrder)) channelOrder = savedOrder;
+
+    const savedHidden = JSON.parse(localStorage.getItem(STORAGE_KEY_HIDDEN) || '[]');
+    if (Array.isArray(savedHidden)) hiddenChannelIds = new Set(savedHidden);
+
+    const savedCols = parseInt(localStorage.getItem(STORAGE_KEY_COLS), 10);
+    if ([1, 2, 3, 4].includes(savedCols)) gridColumns = savedCols;
+  } catch (e) {
+    // Fallback auf Standardwerte
+  }
 }
 
-function setSavedColumns(cols) {
-  localStorage.setItem(STORAGE_KEY_COLS, String(cols));
-  applySavedColumnCount();
+function saveUserPreferences() {
+  localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(channelOrder));
+  localStorage.setItem(STORAGE_KEY_HIDDEN, JSON.stringify(Array.from(hiddenChannelIds)));
+  localStorage.setItem(STORAGE_KEY_COLS, String(gridColumns));
 }
 
-function applySavedColumnCount() {
-  const cols = getSavedColumns();
-  channelGrid.classList.remove('cols-1', 'cols-2', 'cols-3', 'cols-4');
-  channelGrid.classList.add(`cols-${cols}`);
-
-  document.querySelectorAll('.col-opt-btn').forEach((btn) => {
-    btn.classList.toggle('selected', parseInt(btn.dataset.cols, 10) === cols);
+function applyGridColumns(cols) {
+  gridColumns = cols;
+  const grid = document.getElementById('channel-grid');
+  if (grid) {
+    grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  }
+  document.querySelectorAll('.col-btn').forEach((btn) => {
+    btn.classList.toggle('active', parseInt(btn.dataset.cols, 10) === cols);
   });
 }
 
-function getSavedChannelOrder() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY_ORDER));
-    return Array.isArray(data) ? data : [];
-  } catch (e) {
-    return [];
-  }
-}
-
-function saveChannelOrder(orderIds) {
-  localStorage.setItem(STORAGE_KEY_ORDER, JSON.stringify(orderIds));
-}
-
-function getHiddenChannelIds() {
-  try {
-    const data = JSON.parse(localStorage.getItem(STORAGE_KEY_HIDDEN));
-    return new Set(Array.isArray(data) ? data : []);
-  } catch (e) {
-    return new Set();
-  }
-}
-
-function saveHiddenChannelIds(hiddenSet) {
-  localStorage.setItem(STORAGE_KEY_HIDDEN, JSON.stringify(Array.from(hiddenSet)));
-}
-
 function getOrderedChannels() {
-  const savedOrder = getSavedChannelOrder();
-  if (savedOrder.length === 0) return [...rawChannels];
-
-  const map = new Map(rawChannels.map((c) => [c.id, c]));
+  const map = new Map(allChannels.map((c) => [c.id, c]));
   const ordered = [];
 
-  savedOrder.forEach((id) => {
+  channelOrder.forEach((id) => {
     if (map.has(id)) {
       ordered.push(map.get(id));
       map.delete(id);
     }
   });
 
-  // Neu hinzugekommene Sender hinten anhängen
-  map.forEach((c) => ordered.push(c));
+  map.forEach((ch) => ordered.push(ch));
   return ordered;
 }
 
-function setupSettingsUI() {
-  document.querySelectorAll('.col-opt-btn').forEach((btn) => {
+// 1. Senderliste + lokale SVGs (res/logos/channel_logo_<id>.svg)
+async function loadChannels() {
+  const grid = document.getElementById('channel-grid');
+  try {
+    const response = await fetch(ZAPP_CHANNELS_URL);
+    const rawChannels = await response.json();
+    allChannels = rawChannels.filter((ch) => Boolean(ch.stream_url));
+
+    if (channelOrder.length === 0) {
+      channelOrder = allChannels.map((c) => c.id);
+    }
+
+    renderChannelGrid();
+    renderSettingsChannelList();
+    refreshAllEpgData();
+
+    clearInterval(epgRefreshInterval);
+    epgRefreshInterval = setInterval(refreshAllEpgData, 60000);
+  } catch (err) {
+    grid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte Internetverbindung prüfen.';
+  }
+}
+
+function createLogoElement(channel) {
+  const logoBox = document.createElement('div');
+  logoBox.className = 'channel-logo-box';
+
+  const accentColor = channel.color || '#4da3ff';
+  const primaryPath = `res/logos/channel_logo_${channel.id}.svg`;
+  const baseId = channel.id.split('_')[0];
+  const fallbackPath = `res/logos/channel_logo_${baseId}.svg`;
+
+  const img = document.createElement('img');
+  img.className = 'channel-logo-img';
+  img.alt = channel.name;
+  img.src = primaryPath;
+
+  let triedBaseFallback = false;
+  img.onerror = () => {
+    if (!triedBaseFallback && fallbackPath !== primaryPath) {
+      triedBaseFallback = true;
+      img.src = fallbackPath;
+    } else {
+      logoBox.innerHTML = `<span class="channel-logo-badge" style="background:${accentColor}">${channel.name}</span>`;
+    }
+  };
+
+  logoBox.appendChild(img);
+  return logoBox;
+}
+
+function renderChannelGrid() {
+  const grid = document.getElementById('channel-grid');
+  grid.innerHTML = '';
+
+  const visibleChannels = getOrderedChannels().filter((ch) => !hiddenChannelIds.has(ch.id));
+
+  visibleChannels.forEach((channel) => {
+    const card = document.createElement('div');
+    card.className = 'channel-card focusable';
+    card.tabIndex = 0;
+    card.dataset.channelId = channel.id;
+
+    const accentColor = channel.color || '#4da3ff';
+    card.style.borderLeft = `10px solid ${accentColor}`;
+
+    const leftCol = document.createElement('div');
+    leftCol.className = 'channel-left';
+    leftCol.appendChild(createLogoElement(channel));
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'channel-name';
+    nameEl.textContent = channel.name;
+    leftCol.appendChild(nameEl);
+
+    const rightCol = document.createElement('div');
+    rightCol.className = 'channel-right';
+    rightCol.innerHTML = `
+      <div class="epg-time" id="epg-time-${channel.id}">Live</div>
+      <div class="epg-title" id="epg-title-${channel.id}">${channel.subtitle || 'Programm wird geladen...'}</div>
+      <div class="epg-subtitle" id="epg-sub-${channel.id}"></div>
+      <div class="epg-progress-track">
+        <div class="epg-progress-fill" id="epg-prog-${channel.id}"></div>
+      </div>
+    `;
+
+    card.appendChild(leftCol);
+    card.appendChild(rightCol);
+    card.addEventListener('click', () => playStream(channel.stream_url, channel.name, true, null, channel));
+    grid.appendChild(card);
+
+    if (epgCache[channel.id]) {
+      applyEpgToCard(channel.id, epgCache[channel.id]);
+    }
+  });
+
+  updateFocusables();
+}
+
+// 2. EPG vom Zapp-Backend laden
+function formatClockTime(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+}
+
+function calculateProgressPercent(startIso, endIso) {
+  const start = new Date(startIso).getTime();
+  const end = new Date(endIso).getTime();
+  const now = Date.now();
+  if (!start || !end || end <= start) return 0;
+  return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
+}
+
+async function fetchChannelEpg(channelId) {
+  try {
+    const res = await fetch(`${ZAPP_EPG_BASE_URL}${encodeURIComponent(channelId)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const show = Array.isArray(data.shows) && data.shows.length > 0 ? data.shows[0] : null;
+    if (show) {
+      epgCache[channelId] = show;
+      applyEpgToCard(channelId, show);
+    }
+    return show;
+  } catch (e) {
+    return null;
+  }
+}
+
+function applyEpgToCard(channelId, show) {
+  const timeEl = document.getElementById(`epg-time-${channelId}`);
+  const titleEl = document.getElementById(`epg-title-${channelId}`);
+  const subEl = document.getElementById(`epg-sub-${channelId}`);
+  const progEl = document.getElementById(`epg-prog-${channelId}`);
+
+  if (!timeEl || !titleEl) return;
+
+  const startStr = formatClockTime(show.startTime);
+  const endStr = formatClockTime(show.endTime);
+  timeEl.textContent = startStr && endStr ? `${startStr} – ${endStr}` : 'Live';
+  titleEl.textContent = show.title || 'Laufende Sendung';
+  if (subEl) subEl.textContent = show.subtitle || '';
+  if (progEl) {
+    progEl.style.width = `${calculateProgressPercent(show.startTime, show.endTime).toFixed(1)}%`;
+  }
+}
+
+async function refreshAllEpgData() {
+  const visibleChannels = getOrderedChannels().filter((ch) => !hiddenChannelIds.has(ch.id));
+  await Promise.all(visibleChannels.map((ch) => fetchChannelEpg(ch.id)));
+}
+
+// 3. Einstellungen (Spalten & Senderreihenfolge)
+function setupSettingsView() {
+  document.querySelectorAll('.col-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      setSavedColumns(parseInt(btn.dataset.cols, 10));
+      const cols = parseInt(btn.dataset.cols, 10);
+      applyGridColumns(cols);
+      saveUserPreferences();
+      renderChannelGrid();
     });
   });
 
-  const resetBtn = document.getElementById('reset-order-btn');
+  const resetBtn = document.getElementById('reset-channels-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY_ORDER);
-      localStorage.removeItem(STORAGE_KEY_HIDDEN);
-      renderLiveGrid();
+      channelOrder = allChannels.map((c) => c.id);
+      hiddenChannelIds.clear();
+      saveUserPreferences();
+      renderChannelGrid();
       renderSettingsChannelList();
       updateFocusables();
     });
@@ -159,24 +275,21 @@ function setupSettingsUI() {
 }
 
 function renderSettingsChannelList() {
-  const listEl = document.getElementById('settings-channel-list');
-  if (!listEl) return;
+  const list = document.getElementById('settings-channel-list');
+  if (!list) return;
+  list.innerHTML = '';
 
   const ordered = getOrderedChannels();
-  const hiddenSet = getHiddenChannelIds();
-  listEl.innerHTML = '';
-
   ordered.forEach((channel, idx) => {
-    const isHidden = hiddenSet.has(channel.id);
+    const isHidden = hiddenChannelIds.has(channel.id);
     const row = document.createElement('div');
     row.className = `settings-channel-row${isHidden ? ' is-hidden' : ''}`;
 
     const info = document.createElement('div');
     info.className = 'settings-channel-info';
     info.innerHTML = `
-      <span class="settings-pos">${idx + 1}.</span>
       <span class="settings-color-dot" style="background:${channel.color || '#4da3ff'}"></span>
-      <span class="settings-channel-name">${channel.name}</span>
+      <span>${idx + 1}. ${channel.name}</span>
     `;
 
     const actions = document.createElement('div');
@@ -186,18 +299,18 @@ function renderSettingsChannelList() {
     upBtn.className = 'order-btn focusable';
     upBtn.textContent = '▲ Hoch';
     upBtn.disabled = idx === 0;
-    upBtn.addEventListener('click', () => moveChannelOrder(idx, -1, 'up'));
+    upBtn.addEventListener('click', () => moveChannel(idx, -1));
 
     const downBtn = document.createElement('button');
     downBtn.className = 'order-btn focusable';
     downBtn.textContent = '▼ Runter';
     downBtn.disabled = idx === ordered.length - 1;
-    downBtn.addEventListener('click', () => moveChannelOrder(idx, 1, 'down'));
+    downBtn.addEventListener('click', () => moveChannel(idx, 1));
 
     const visBtn = document.createElement('button');
-    visBtn.className = `order-btn toggle-vis focusable${isHidden ? ' off' : ''}`;
+    visBtn.className = `toggle-vis-btn focusable${!isHidden ? ' visible' : ''}`;
     visBtn.textContent = isHidden ? 'Ausgeblendet' : 'Sichtbar';
-    visBtn.addEventListener('click', () => toggleChannelVisibility(channel.id, idx));
+    visBtn.addEventListener('click', () => toggleChannelVisibility(channel.id));
 
     actions.appendChild(upBtn);
     actions.appendChild(downBtn);
@@ -205,348 +318,36 @@ function renderSettingsChannelList() {
 
     row.appendChild(info);
     row.appendChild(actions);
-    listEl.appendChild(row);
+    list.appendChild(row);
   });
 }
 
-function moveChannelOrder(index, delta, btnType) {
-  const ordered = getOrderedChannels();
+function moveChannel(index, delta) {
+  const orderedIds = getOrderedChannels().map((c) => c.id);
   const targetIndex = index + delta;
-  if (targetIndex < 0 || targetIndex >= ordered.length) return;
+  if (targetIndex < 0 || targetIndex >= orderedIds.length) return;
 
-  const temp = ordered[index];
-  ordered[index] = ordered[targetIndex];
-  ordered[targetIndex] = temp;
+  const [moved] = orderedIds.splice(index, 1);
+  orderedIds.splice(targetIndex, 0, moved);
+  channelOrder = orderedIds;
 
-  saveChannelOrder(ordered.map((c) => c.id));
-  renderLiveGrid();
+  saveUserPreferences();
+  renderChannelGrid();
   renderSettingsChannelList();
-
-  // Fokus auf denselben Button in der verschobenen Zeile halten
-  const rows = document.querySelectorAll('#settings-channel-list .settings-channel-row');
-  if (rows[targetIndex]) {
-    const btns = rows[targetIndex].querySelectorAll('.order-btn');
-    const targetBtn = btnType === 'up' ? btns[0] : btns[1];
-    if (targetBtn && !targetBtn.disabled) {
-      targetBtn.focus();
-      targetBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    } else if (btns[0]) {
-      btns[0].focus();
-    }
-  }
 }
 
-function toggleChannelVisibility(channelId, rowIndex) {
-  const hiddenSet = getHiddenChannelIds();
-  if (hiddenSet.has(channelId)) {
-    hiddenSet.delete(channelId);
+function toggleChannelVisibility(channelId) {
+  if (hiddenChannelIds.has(channelId)) {
+    hiddenChannelIds.delete(channelId);
   } else {
-    hiddenSet.add(channelId);
+    hiddenChannelIds.add(channelId);
   }
-  saveHiddenChannelIds(hiddenSet);
-  renderLiveGrid();
+  saveUserPreferences();
+  renderChannelGrid();
   renderSettingsChannelList();
-
-  const rows = document.querySelectorAll('#settings-channel-list .settings-channel-row');
-  if (rows[rowIndex]) {
-    const visBtn = rows[rowIndex].querySelector('.toggle-vis');
-    if (visBtn) visBtn.focus();
-  }
 }
 
-// --- Android VectorDrawable XML -> SVG Konverter ---
-function androidColorToCss(colorStr) {
-  if (!colorStr || !colorStr.startsWith('#')) return colorStr || 'currentColor';
-  if (colorStr.length === 9) {
-    const alpha = parseInt(colorStr.slice(1, 3), 16) / 255;
-    const r = parseInt(colorStr.slice(3, 5), 16);
-    const g = parseInt(colorStr.slice(5, 7), 16);
-    const b = parseInt(colorStr.slice(7, 9), 16);
-    return `rgba(${r},${g},${b},${alpha.toFixed(3)})`;
-  }
-  return colorStr;
-}
-
-function convertVectorXmlToSvg(xmlText) {
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(xmlText, 'application/xml');
-  const vectorEl = doc.querySelector('vector');
-  if (!vectorEl) return null;
-
-  const vw = vectorEl.getAttribute('android:viewportWidth') || '100';
-  const vh = vectorEl.getAttribute('android:viewportHeight') || '100';
-  const svgNs = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(svgNs, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${vw} ${vh}`);
-
-  function parseNode(node, parentSvg) {
-    Array.from(node.children).forEach((child) => {
-      if (child.tagName === 'path') {
-        const pathData = child.getAttribute('android:pathData');
-        if (!pathData) return;
-        const p = document.createElementNS(svgNs, 'path');
-        p.setAttribute('d', pathData);
-        const fill = child.getAttribute('android:fillColor');
-        if (fill && !fill.startsWith('@')) p.setAttribute('fill', androidColorToCss(fill));
-        const stroke = child.getAttribute('android:strokeColor');
-        if (stroke && !stroke.startsWith('@')) {
-          p.setAttribute('stroke', androidColorToCss(stroke));
-          p.setAttribute('stroke-width', child.getAttribute('android:strokeWidth') || '1');
-        }
-        if (child.getAttribute('android:fillType') === 'evenOdd') {
-          p.setAttribute('fill-rule', 'evenodd');
-        }
-        parentSvg.appendChild(p);
-      } else if (child.tagName === 'group') {
-        const g = document.createElementNS(svgNs, 'g');
-        const tx = child.getAttribute('android:translateX') || '0';
-        const ty = child.getAttribute('android:translateY') || '0';
-        const sx = child.getAttribute('android:scaleX') || '1';
-        const sy = child.getAttribute('android:scaleY') || '1';
-        const rot = child.getAttribute('android:rotation') || '0';
-        const px = child.getAttribute('android:pivotX') || '0';
-        const py = child.getAttribute('android:pivotY') || '0';
-        g.setAttribute('transform', `translate(${tx},${ty}) rotate(${rot},${px},${py}) scale(${sx},${sy})`);
-        parseNode(child, g);
-        parentSvg.appendChild(g);
-      }
-    });
-  }
-
-  parseNode(vectorEl, svg);
-  return svg.outerHTML;
-}
-
-async function fetchChannelSvg(channelId) {
-  if (logoSvgCache[channelId] !== undefined) return logoSvgCache[channelId];
-
-  const candidates = [channelId];
-  if (LOGO_ID_ALIASES[channelId]) candidates.push(LOGO_ID_ALIASES[channelId]);
-  const baseId = channelId.split('_')[0];
-  if (!candidates.includes(baseId)) candidates.push(baseId);
-
-  for (const id of candidates) {
-    try {
-      const res = await fetch(`${ZAPP_DRAWABLE_BASE}channel_logo_${id}.xml`);
-      if (!res.ok) continue;
-      const xml = await res.text();
-      const svgMarkup = convertVectorXmlToSvg(xml);
-      if (svgMarkup) {
-        logoSvgCache[channelId] = svgMarkup;
-        return svgMarkup;
-      }
-    } catch (e) {
-      // Nächsten Kandidaten testen
-    }
-  }
-  logoSvgCache[channelId] = null;
-  return null;
-}
-
-// --- EPG (Aktuelle Sendung + Fortschritt) ---
-function formatClockTime(isoString) {
-  if (!isoString) return '';
-  const d = new Date(isoString);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
-}
-
-function calculateProgressPercent(startIso, endIso) {
-  if (!startIso || !endIso) return 0;
-  const start = new Date(startIso).getTime();
-  const end = new Date(endIso).getTime();
-  const now = Date.now();
-  if (isNaN(start) || isNaN(end) || end <= start) return 0;
-  const ratio = ((now - start) / (end - start)) * 100;
-  return Math.max(0, Math.min(100, ratio));
-}
-
-async function fetchChannelEpg(channelId) {
-  try {
-    const res = await fetch(`${ZAPP_EPG_API_BASE}${encodeURIComponent(channelId)}`);
-    if (!res.ok) return null;
-    const data = await res.json();
-    const show = Array.isArray(data.shows) ? data.shows[0] : data.shows;
-    if (show && show.title) {
-      epgCache[channelId] = show;
-      return show;
-    }
-  } catch (e) {
-    // EPG nicht verfügbar
-  }
-  return null;
-}
-
-function updateCardEpg(channelId, show) {
-  const timeEl = document.getElementById(`epg-time-${channelId}`);
-  const titleEl = document.getElementById(`epg-title-${channelId}`);
-  const subEl = document.getElementById(`epg-sub-${channelId}`);
-  const progEl = document.getElementById(`epg-prog-${channelId}`);
-
-  if (!titleEl) return;
-
-  if (!show) {
-    if (timeEl) timeEl.textContent = 'Live-Stream';
-    titleEl.textContent = 'Keine Programminfo verfügbar';
-    if (subEl) subEl.textContent = '';
-    if (progEl) progEl.style.width = '0%';
-    return;
-  }
-
-  const startStr = formatClockTime(show.startTime);
-  const endStr = formatClockTime(show.endTime);
-  if (timeEl) {
-    timeEl.textContent = startStr && endStr ? `${startStr} – ${endStr}` : 'Jetzt läuft';
-  }
-  titleEl.textContent = show.title;
-  if (subEl) {
-    subEl.textContent = show.subtitle || '';
-  }
-  if (progEl) {
-    progEl.style.width = `${calculateProgressPercent(show.startTime, show.endTime).toFixed(1)}%`;
-  }
-
-  if (currentLiveChannel && currentLiveChannel.id === channelId && !playerOverlay.classList.contains('hidden')) {
-    updatePlayerEpgDisplay(currentLiveChannel, show);
-  }
-}
-
-function updatePlayerEpgDisplay(channel, show) {
-  if (!channel) return;
-  if (!show) {
-    playerTitle.textContent = channel.name;
-    playerEpgInfo.textContent = channel.subtitle || 'Live-Stream';
-    return;
-  }
-
-  playerTitle.textContent = `${channel.name}: ${show.title}`;
-  const startStr = formatClockTime(show.startTime);
-  const endStr = formatClockTime(show.endTime);
-  const timeRange = startStr && endStr ? `${startStr} – ${endStr}` : '';
-  const details = [timeRange, show.subtitle].filter(Boolean).join(' • ');
-  playerEpgInfo.textContent = details || 'Live-Stream';
-}
-
-function scheduleNextPlayerEpgRefresh(channel, show) {
-  clearTimeout(playerEpgRefreshTimer);
-  if (!channel || !isCurrentStreamLive || playerOverlay.classList.contains('hidden')) return;
-
-  let delayMs = 60000;
-  if (show && show.endTime) {
-    const endMs = new Date(show.endTime).getTime();
-    if (!isNaN(endMs)) {
-      const remaining = endMs - Date.now();
-      delayMs = remaining > 0 ? remaining + 3000 : 15000;
-    }
-  }
-
-  playerEpgRefreshTimer = setTimeout(async () => {
-    if (!currentLiveChannel || currentLiveChannel.id !== channel.id || playerOverlay.classList.contains('hidden')) {
-      return;
-    }
-    const prevTitle = epgCache[channel.id]?.title;
-    const updatedShow = await fetchChannelEpg(channel.id);
-    updateCardEpg(channel.id, updatedShow);
-
-    if (updatedShow && updatedShow.title !== prevTitle) {
-      showHud();
-    }
-    scheduleNextPlayerEpgRefresh(channel, updatedShow);
-  }, delayMs);
-}
-
-async function refreshAllEpg() {
-  const hiddenSet = getHiddenChannelIds();
-  const visibleChannels = getOrderedChannels().filter((c) => !hiddenSet.has(c.id));
-  await Promise.all(
-    visibleChannels.map(async (channel) => {
-      const show = await fetchChannelEpg(channel.id);
-      updateCardEpg(channel.id, show);
-    })
-  );
-}
-
-// 1. Senderliste laden & rendern
-async function loadChannels() {
-  try {
-    const response = await fetch(ZAPP_CHANNELS_URL);
-    const channels = await response.json();
-    rawChannels = channels.filter((c) => Boolean(c.stream_url));
-
-    renderLiveGrid();
-    renderSettingsChannelList();
-    updateFocusables();
-
-    clearInterval(epgRefreshTimer);
-    epgRefreshTimer = setInterval(refreshAllEpg, 60000);
-  } catch (err) {
-    channelGrid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte Internetverbindung prüfen.';
-  }
-}
-
-function renderLiveGrid() {
-  const hiddenSet = getHiddenChannelIds();
-  const visibleChannels = getOrderedChannels().filter((c) => !hiddenSet.has(c.id));
-
-  channelGrid.innerHTML = '';
-
-  visibleChannels.forEach((channel) => {
-    const streamUrl = CHANNEL_STREAM_OVERRIDES[channel.id] || channel.stream_url;
-    const card = document.createElement('div');
-    card.className = 'channel-card focusable';
-    card.tabIndex = 0;
-
-    const accentColor = channel.color || '#4da3ff';
-    card.style.borderLeft = `10px solid ${accentColor}`;
-
-    // Linke Seite: Logo + Sendername
-    const leftCol = document.createElement('div');
-    leftCol.className = 'channel-left';
-
-    const logoBox = document.createElement('div');
-    logoBox.className = 'channel-logo-box';
-    logoBox.innerHTML = `<span class="channel-logo-badge" style="background:${accentColor}">${channel.name}</span>`;
-
-    const nameEl = document.createElement('div');
-    nameEl.className = 'channel-name';
-    nameEl.textContent = channel.name;
-
-    leftCol.appendChild(logoBox);
-    leftCol.appendChild(nameEl);
-
-    // Rechte Seite: EPG + Fortschrittsbalken
-    const rightCol = document.createElement('div');
-    rightCol.className = 'channel-right';
-    rightCol.innerHTML = `
-      <div>
-        <div class="epg-time" id="epg-time-${channel.id}">Lade Programm...</div>
-        <div class="epg-title" id="epg-title-${channel.id}">${channel.subtitle || channel.name}</div>
-        <div class="epg-subtitle" id="epg-sub-${channel.id}"></div>
-      </div>
-      <div class="epg-progress-track">
-        <div class="epg-progress-fill" id="epg-prog-${channel.id}"></div>
-      </div>
-    `;
-
-    card.appendChild(leftCol);
-    card.appendChild(rightCol);
-    card.addEventListener('click', () => playStream(streamUrl, channel.name, true, channel));
-    channelGrid.appendChild(card);
-
-    // Logo nachladen (aus Cache oder GitHub)
-    fetchChannelSvg(channel.id).then((svgMarkup) => {
-      if (svgMarkup) logoBox.innerHTML = svgMarkup;
-    });
-
-    // EPG direkt aus Cache setzen und frisch abrufen
-    if (epgCache[channel.id]) {
-      updateCardEpg(channel.id, epgCache[channel.id]);
-    }
-    fetchChannelEpg(channel.id).then((show) => updateCardEpg(channel.id, show));
-  });
-}
-
-// 2. MediathekViewWeb API Abfrage
+// 4. MediathekViewWeb API Abfrage
 function setupMediathekSearch() {
   const input = document.getElementById('search-input');
   const btn = document.getElementById('search-btn');
@@ -597,9 +398,9 @@ function setupMediathekSearch() {
           </div>
         `;
 
-        row.addEventListener('click', () => {
-          playStream(videoUrl, `${item.channel}: ${item.title}`, false, null, item.url_subtitle || '');
-        });
+        row.addEventListener('click', () =>
+          playStream(videoUrl, `${item.channel}: ${item.title}`, false, item.url_subtitle || null, null)
+        );
         resultsContainer.appendChild(row);
       });
       updateFocusables();
@@ -610,90 +411,79 @@ function setupMediathekSearch() {
 
   btn.addEventListener('click', performSearch);
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.keyCode === 13) performSearch();
+    if (e.key === 'Enter') performSearch();
   });
 }
 
-// 3. Untertitel-Verwaltung
-function clearExternalSubtitles() {
-  Array.from(video.querySelectorAll('track')).forEach((t) => t.remove());
-}
-
-function getAvailableTextTracks() {
-  const tracks = [];
-  if (video.textTracks) {
-    for (let i = 0; i < video.textTracks.length; i++) {
-      const t = video.textTracks[i];
-      if (t.kind === 'subtitles' || t.kind === 'captions') {
-        tracks.push(t);
-      }
-    }
-  }
-  return tracks;
-}
-
-function applySubtitleState() {
-  const domTracks = getAvailableTextTracks();
-  const hasHlsTracks = hls && Array.isArray(hls.subtitleTracks) && hls.subtitleTracks.length > 0;
-  const hasAny = domTracks.length > 0 || hasHlsTracks;
-
-  if (!hasAny) {
-    subtitleBtn.textContent = 'UT: Keine';
-    subtitleBtn.classList.remove('active');
-    subtitleBtn.classList.add('disabled');
-    return;
-  }
-
-  subtitleBtn.classList.remove('disabled');
-
-  if (subtitlesEnabled) {
-    subtitleBtn.textContent = 'UT: An';
-    subtitleBtn.classList.add('active');
-    if (hasHlsTracks) {
-      hls.subtitleTrack = 0;
-      hls.subtitleDisplay = true;
-    }
-    domTracks.forEach((t, idx) => {
-      t.mode = idx === 0 ? 'showing' : 'disabled';
-    });
-  } else {
-    subtitleBtn.textContent = 'UT: Aus';
-    subtitleBtn.classList.remove('active');
-    if (hasHlsTracks) {
-      hls.subtitleTrack = -1;
-      hls.subtitleDisplay = false;
-    }
-    domTracks.forEach((t) => {
-      t.mode = 'disabled';
-    });
-  }
-}
-
-function setupSubtitleControls() {
-  subtitleBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const domTracks = getAvailableTextTracks();
-    const hasHlsTracks = hls && Array.isArray(hls.subtitleTracks) && hls.subtitleTracks.length > 0;
-    if (domTracks.length === 0 && !hasHlsTracks) return;
-
+// 5. Untertitel & Player-EPG
+function setupSubtitleToggle() {
+  subtitleBtn.addEventListener('click', () => {
     subtitlesEnabled = !subtitlesEnabled;
     applySubtitleState();
     showHud();
   });
+}
 
-  if (video.textTracks) {
-    video.textTracks.addEventListener('addtrack', () => applySubtitleState());
-    video.textTracks.addEventListener('change', () => {
-      if (!subtitlesEnabled) {
-        getAvailableTextTracks().forEach((t) => {
-          if (t.mode === 'showing') t.mode = 'disabled';
-        });
-      }
-    });
+function clearExternalTracks() {
+  Array.from(video.querySelectorAll('track')).forEach((t) => t.remove());
+}
+
+function applySubtitleState() {
+  let hasSubtitles = false;
+
+  if (hls && Array.isArray(hls.subtitleTracks) && hls.subtitleTracks.length > 0) {
+    hasSubtitles = true;
+    hls.subtitleTrack = subtitlesEnabled ? 0 : -1;
+  }
+
+  if (video.textTracks && video.textTracks.length > 0) {
+    hasSubtitles = true;
+    for (let i = 0; i < video.textTracks.length; i++) {
+      video.textTracks[i].mode = subtitlesEnabled ? 'showing' : 'disabled';
+    }
+  }
+
+  if (externalVttTrackUrl) {
+    hasSubtitles = true;
+  }
+
+  if (!hasSubtitles) {
+    subtitleBtn.textContent = 'UT: Keine';
+    subtitleBtn.classList.remove('active');
+    subtitleBtn.classList.add('disabled');
+  } else if (subtitlesEnabled) {
+    subtitleBtn.textContent = 'UT: An';
+    subtitleBtn.classList.add('active');
+    subtitleBtn.classList.remove('disabled');
+  } else {
+    subtitleBtn.textContent = 'UT: Aus';
+    subtitleBtn.classList.remove('active', 'disabled');
   }
 }
 
-// 4. Video-Player & Positionsbalken
+async function updatePlayerLiveEpg(channel) {
+  if (!channel || playerOverlay.classList.contains('hidden')) return;
+  const show = await fetchChannelEpg(channel.id);
+  if (!show || !currentLiveChannel || currentLiveChannel.id !== channel.id) return;
+
+  playerTitle.textContent = `${channel.name}: ${show.title || 'Live'}`;
+  const startStr = formatClockTime(show.startTime);
+  const endStr = formatClockTime(show.endTime);
+  const timeRange = startStr && endStr ? `${startStr} – ${endStr}` : '';
+  playerEpgInfo.textContent = [timeRange, show.subtitle].filter(Boolean).join(' • ');
+
+  clearTimeout(playerEpgTimeout);
+  if (show.endTime) {
+    const endMs = new Date(show.endTime).getTime();
+    const delay = Math.max(10000, endMs - Date.now() + 5000);
+    playerEpgTimeout = setTimeout(() => {
+      updatePlayerLiveEpg(channel);
+      showHud();
+    }, delay);
+  }
+}
+
+// 6. Video-Player & Timeshift-Zeitleiste
 function formatTime(totalSeconds) {
   const sec = Math.max(0, Math.floor(Math.abs(totalSeconds)));
   const hours = Math.floor(sec / 3600);
@@ -716,8 +506,10 @@ function updateTimelineUI() {
       const windowLength = Math.max(1, liveEdge - start);
       const offsetBehindLive = Math.max(0, liveEdge - video.currentTime);
 
-      timeLeftEl.textContent = windowLength < 3 ? '-00:00' : `-${formatTime(windowLength)}`;
+      // Links: maximale Rückspulzeit negativ
+      timeLeftEl.textContent = `-${formatTime(windowLength)}`;
 
+      // Rechts: rot LIVE oder negativer aktueller Versatz
       if (offsetBehindLive < 5) {
         timeRightEl.textContent = 'LIVE';
         timeRightEl.classList.add('is-live');
@@ -754,38 +546,20 @@ function setupPlayerTimeline() {
   video.addEventListener('timeupdate', updateTimelineUI);
   video.addEventListener('progress', updateTimelineUI);
   video.addEventListener('seeking', updateTimelineUI);
+  video.addEventListener('loadedmetadata', applySubtitleState);
 }
 
-function playStream(url, title, isLive = false, channelObj = null, subtitleUrl = '') {
+function playStream(url, title, isLive = false, subtitleUrl = null, channelObj = null) {
   isCurrentStreamLive = isLive;
-  currentLiveChannel = isLive ? channelObj : null;
+  currentLiveChannel = channelObj;
+  externalVttTrackUrl = subtitleUrl;
   subtitlesEnabled = false;
-  clearExternalSubtitles();
-  clearTimeout(playerEpgRefreshTimer);
 
-  if (isLive && channelObj) {
-    const cachedShow = epgCache[channelObj.id] || null;
-    updatePlayerEpgDisplay(channelObj, cachedShow);
-    fetchChannelEpg(channelObj.id).then((freshShow) => {
-      updateCardEpg(channelObj.id, freshShow);
-      scheduleNextPlayerEpgRefresh(channelObj, freshShow);
-    });
-  } else {
-    playerTitle.textContent = title;
-    playerEpgInfo.textContent = 'Mediathek On-Demand';
-  }
-
+  playerTitle.textContent = title;
+  playerEpgInfo.textContent = '';
   playerOverlay.classList.remove('hidden');
-  if (document.activeElement) document.activeElement.blur();
-  updateTimelineUI();
-  applySubtitleState();
-  showHud();
 
-  if (hls) {
-    hls.destroy();
-    hls = null;
-  }
-
+  clearExternalTracks();
   if (subtitleUrl) {
     const track = document.createElement('track');
     track.kind = 'subtitles';
@@ -793,53 +567,60 @@ function playStream(url, title, isLive = false, channelObj = null, subtitleUrl =
     track.srclang = 'de';
     track.src = subtitleUrl;
     video.appendChild(track);
-    applySubtitleState();
   }
 
-  if (url.includes('.m3u8') && Hls.isSupported()) {
+  applySubtitleState();
+  updateTimelineUI();
+  showHud();
+
+  if (hls) {
+    hls.destroy();
+    hls = null;
+  }
+
+  if (url.includes('.m3u8') && typeof Hls !== 'undefined' && Hls.isSupported()) {
     hls = new Hls({
       liveSyncDurationCount: 3,
-      enableWorker: true,
-      lowLatencyMode: false,
-      renderTextTracksNatively: true
+      enableWebVTT: true
     });
-
     hls.loadSource(url);
     hls.attachMedia(video);
-
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       applySubtitleState();
-      video.play().catch(() => {});
+      video.play();
     });
-
     hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => {
       applySubtitleState();
     });
-
     hls.on(Hls.Events.ERROR, (event, data) => {
       if (data.fatal) {
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          playerEpgInfo.textContent = 'Netzwerk-/CORS-Fehler im PC-Browser (läuft nativ auf webOS TV)';
+          playerEpgInfo.textContent = 'Stream-Fehler (Netzwerk / CORS im Desktop-Browser)';
           hls.startLoad();
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
-        } else {
-          playerEpgInfo.textContent = `Stream-Fehler (${data.details})`;
-          hls.destroy();
         }
       }
     });
   } else {
     video.src = url;
-    video.play().catch(() => {});
+    video.play();
+  }
+
+  if (isLive && channelObj) {
+    if (epgCache[channelObj.id]) {
+      const cached = epgCache[channelObj.id];
+      playerTitle.textContent = `${channelObj.name}: ${cached.title || 'Live'}`;
+    }
+    updatePlayerLiveEpg(channelObj);
   }
 }
 
 function stopStream() {
-  clearTimeout(playerEpgRefreshTimer);
+  clearTimeout(playerEpgTimeout);
   currentLiveChannel = null;
   video.pause();
-  clearExternalSubtitles();
+  clearExternalTracks();
   video.removeAttribute('src');
   video.load();
   if (hls) {
@@ -852,14 +633,10 @@ function stopStream() {
 function showHud() {
   playerHud.classList.remove('fade');
   clearTimeout(hudTimeout);
-  hudTimeout = setTimeout(() => {
-    if (document.activeElement !== subtitleBtn) {
-      playerHud.classList.add('fade');
-    }
-  }, 4500);
+  hudTimeout = setTimeout(() => playerHud.classList.add('fade'), 4500);
 }
 
-// 5. Tab-Wechsel & 2D-Raster-Navigation
+// 7. Tab-Wechsel & 2D-Raster-Navigation
 function setupNavigation() {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -868,9 +645,6 @@ function setupNavigation() {
 
       btn.classList.add('active');
       document.getElementById(`view-${btn.dataset.tab}`).classList.add('active');
-      if (btn.dataset.tab === 'settings') {
-        renderSettingsChannelList();
-      }
       updateFocusables();
     });
   });
@@ -885,33 +659,33 @@ function getVisibleFocusables() {
 function updateFocusables() {
   const items = getVisibleFocusables();
   if (items.length > 0 && !items.includes(document.activeElement)) {
-    const firstContent = items.find((el) => el.closest('#content'));
-    (firstContent || items[0]).focus();
+    items[0].focus();
   }
 }
 
 function findNext2DElement(current, direction) {
-  const items = getVisibleFocusables().filter((el) => el !== current);
-  if (items.length === 0) return null;
+  const allItems = getVisibleFocusables();
+  const items = allItems.filter((el) => el !== current);
 
-  if (current && current.closest('#sidebar') && direction === 'ArrowRight') {
+  // Von der Seitenleiste mit Pfeil-Rechts direkt in den aktiven Inhaltsbereich
+  if (direction === 'ArrowRight' && current.closest('#sidebar')) {
     const contentItems = items.filter((el) => el.closest('#content'));
     if (contentItems.length === 0) return null;
 
     const cRect = current.getBoundingClientRect();
     const cCenterY = cRect.top + cRect.height / 2;
-    let bestInContent = contentItems[0];
-    let minDy = Infinity;
+    let best = contentItems[0];
+    let bestScore = Infinity;
 
     contentItems.forEach((el) => {
       const r = el.getBoundingClientRect();
-      const dy = Math.abs((r.top + r.height / 2) - cCenterY);
-      if (dy < minDy) {
-        minDy = dy;
-        bestInContent = el;
+      const score = r.left + Math.abs(r.top + r.height / 2 - cCenterY) * 0.5;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
       }
     });
-    return bestInContent;
+    return best;
   }
 
   const cRect = current.getBoundingClientRect();
@@ -937,10 +711,10 @@ function findNext2DElement(current, direction) {
     } else if (direction === 'ArrowUp' && dy < -20) {
       isValid = true;
       score = Math.abs(dy) + Math.abs(dx) * 2.5;
-    } else if (direction === 'ArrowRight' && dx > 20 && Math.abs(dy) < Math.max(cRect.height * 0.75, 60)) {
+    } else if (direction === 'ArrowRight' && dx > 20 && Math.abs(dy) < cRect.height * 0.7) {
       isValid = true;
       score = dx + Math.abs(dy) * 3;
-    } else if (direction === 'ArrowLeft' && dx < -20 && Math.abs(dy) < Math.max(cRect.height * 0.75, 60)) {
+    } else if (direction === 'ArrowLeft' && dx < -20 && Math.abs(dy) < cRect.height * 0.7) {
       isValid = true;
       score = Math.abs(dx) + Math.abs(dy) * 3;
     }
@@ -961,11 +735,11 @@ function findNext2DElement(current, direction) {
 document.addEventListener('keyup', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     seekHoldStartTime = 0;
-    lastSeekDirection = null;
   }
 });
 
 document.addEventListener('keydown', (e) => {
+  // LG webOS Zurück-Taste (461) oder Escape/Backspace
   if (e.keyCode === 461 || e.key === 'Escape' || (e.key === 'Backspace' && document.activeElement.tagName !== 'INPUT')) {
     if (!playerOverlay.classList.contains('hidden')) {
       e.preventDefault();
@@ -975,19 +749,16 @@ document.addEventListener('keydown', (e) => {
     return;
   }
 
+  // Steuerung im Vollbild-Player
   if (!playerOverlay.classList.contains('hidden')) {
     showHud();
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       subtitleBtn.focus();
-      return;
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       subtitleBtn.blur();
-      return;
-    }
-
-    if (e.key === 'Enter' || e.keyCode === 13) {
+    } else if (e.key === 'Enter' || e.keyCode === 13) {
       e.preventDefault();
       if (document.activeElement === subtitleBtn) {
         subtitleBtn.click();
@@ -996,44 +767,36 @@ document.addEventListener('keydown', (e) => {
       }
     } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      const now = Date.now();
-      if (!e.repeat || lastSeekDirection !== e.key || seekHoldStartTime === 0) {
-        seekHoldStartTime = now;
-        lastSeekDirection = e.key;
+      if (!e.repeat || seekHoldStartTime === 0) {
+        seekHoldStartTime = Date.now();
       }
-      const heldDurationMs = now - seekHoldStartTime;
-      const stepSeconds = heldDurationMs >= 2000 ? 60 : 15;
-
-      video.currentTime += e.key === 'ArrowRight' ? stepSeconds : -stepSeconds;
+      const heldMs = Date.now() - seekHoldStartTime;
+      const step = heldMs >= 2000 ? 60 : 15;
+      video.currentTime += e.key === 'ArrowRight' ? step : -step;
       updateTimelineUI();
     }
     return;
   }
 
+  // Enter / OK-Taste auf fokussierten Elementen (inkl. div-Karten)
   if ((e.key === 'Enter' || e.keyCode === 13) && document.activeElement) {
-    const active = document.activeElement;
-    if (active.classList.contains('focusable') && active.tagName !== 'INPUT' && active.tagName !== 'BUTTON') {
+    if (document.activeElement.tagName !== 'INPUT') {
       e.preventDefault();
-      active.click();
+      document.activeElement.click();
       return;
     }
   }
 
+  // 2D-Navigation
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     if (document.activeElement && document.activeElement.tagName === 'INPUT' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
       return;
     }
     e.preventDefault();
-    const current = document.activeElement && document.activeElement.classList.contains('focusable')
-      ? document.activeElement
-      : getVisibleFocusables()[0];
-
-    if (current) {
-      const nextEl = findNext2DElement(current, e.key);
-      if (nextEl) {
-        nextEl.focus();
-        nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
+    const nextEl = findNext2DElement(document.activeElement || getVisibleFocusables()[0], e.key);
+    if (nextEl) {
+      nextEl.focus();
+      nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }
 });

@@ -19,7 +19,7 @@
       <!-- Live-TV Ansicht -->
       <section id="view-live" class="view active">
         <h1>Live-TV Sender</h1>
-        <div id="channel-grid" class="grid cols-2">Lade Senderliste...</div>
+        <div id="channel-grid" class="grid">Lade Senderliste...</div>
       </section>
 
       <!-- Mediathek Ansicht -->
@@ -36,24 +36,20 @@
       <section id="view-settings" class="view">
         <h1>Einstellungen</h1>
 
-        <div class="settings-card">
-          <h2>Ansicht: Spalten im Live-TV</h2>
-          <p class="settings-desc">Wähle, wie viele Sender-Kacheln nebeneinander angezeigt werden sollen.</p>
+        <div class="settings-section">
+          <h2>Spaltenanzahl im Live-TV</h2>
           <div class="column-options" id="column-options">
-            <button class="col-opt-btn focusable" data-cols="1">1 Spalte</button>
-            <button class="col-opt-btn focusable" data-cols="2">2 Spalten</button>
-            <button class="col-opt-btn focusable" data-cols="3">3 Spalten</button>
-            <button class="col-opt-btn focusable" data-cols="4">4 Spalten</button>
+            <button class="col-btn focusable" data-cols="1">1 Spalte</button>
+            <button class="col-btn focusable" data-cols="2">2 Spalten</button>
+            <button class="col-btn focusable" data-cols="3">3 Spalten</button>
+            <button class="col-btn focusable" data-cols="4">4 Spalten</button>
           </div>
         </div>
 
-        <div class="settings-card">
+        <div class="settings-section">
           <div class="settings-header-row">
-            <div>
-              <h2>Senderreihenfolge &amp; Sichtbarkeit</h2>
-              <p class="settings-desc">Nutze die Pfeile zum Sortieren oder blende nicht benötigte Sender aus.</p>
-            </div>
-            <button id="reset-order-btn" class="secondary-btn focusable">Standard wiederherstellen</button>
+            <h2>Senderreihenfolge &amp; Sichtbarkeit</h2>
+            <button id="reset-channels-btn" class="secondary-btn focusable">Standard wiederherstellen</button>
           </div>
           <div id="settings-channel-list" class="settings-list"></div>
         </div>
@@ -62,14 +58,14 @@
 
     <!-- Vollbild Video-Overlay -->
     <div id="player-overlay" class="hidden">
-      <video id="video-player" autoplay crossorigin="anonymous"></video>
+      <video id="video-player" autoplay></video>
       <div id="player-hud">
         <div class="player-hud-header">
-          <div class="player-hud-titles">
+          <div class="player-title-group">
             <h2 id="player-title">Sendungstitel</h2>
-            <div id="player-epg-info"></div>
+            <div id="player-epg-info" class="player-epg-info"></div>
           </div>
-          <button id="subtitle-btn" class="focusable" tabindex="0">UT: Aus</button>
+          <button id="subtitle-btn" class="subtitle-btn focusable">UT: Aus</button>
         </div>
 
         <!-- Positions- und Timeshift-Balken -->
@@ -79,10 +75,10 @@
             <div id="progress-fill"></div>
             <div id="progress-thumb"></div>
           </div>
-          <span id="player-time-right">LIVE</span>
+          <span id="player-time-right" class="is-live">LIVE</span>
         </div>
 
-        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch/Runter: UT-Schalter • OK: Pause/Play • Zurück: Beenden</p>
+        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch/Runter: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
       </div>
     </div>
   </div>

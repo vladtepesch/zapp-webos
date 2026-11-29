@@ -5,6 +5,7 @@ const MEDIATHEK_API_URL = 'https://' + 'mediathekviewweb.de/api/query';
 const STORAGE_KEY_COLS = 'zapp_webos_columns';
 const STORAGE_KEY_ORDER = 'zapp_webos_channel_order';
 const STORAGE_KEY_HIDDEN = 'zapp_webos_hidden_channels';
+const STORAGE_KEY_SUBTITLES = 'zapp_webos_subtitles_enabled';
 
 let allChannels = [];
 let epgCache = {};
@@ -16,7 +17,7 @@ let activeChannelId = null;
 let activeChannelName = '';
 let fixedRewindWindow = 0;
 let seekHoldStartTime = null;
-let subtitlesEnabled = false;
+let subtitlesEnabled = localStorage.getItem(STORAGE_KEY_SUBTITLES) === 'true';
 
 // DOM-Elemente
 const video = document.getElementById('video-player');
@@ -502,17 +503,21 @@ function setupPlayerTimeline() {
 function setupSubtitleButton() {
   subtitleBtn.addEventListener('click', () => {
     subtitlesEnabled = !subtitlesEnabled;
+    localStorage.setItem(STORAGE_KEY_SUBTITLES, String(subtitlesEnabled));
     applySubtitleState();
     showHud();
   });
 }
 
 function applySubtitleState() {
-  if (hls && hls.subtitleTracks && hls.subtitleTracks.length > 0) {
-    hls.subtitleTrack = subtitlesEnabled ? 0 : -1;
-    subtitleBtn.textContent = subtitlesEnabled ? 'UT: An' : 'UT: Aus';
-    subtitleBtn.classList.toggle('active', subtitlesEnabled);
-    return;
+  if (hls) {
+    hls.subtitleDisplay = subtitlesEnabled;
+    if (hls.subtitleTracks && hls.subtitleTracks.length > 0) {
+      hls.subtitleTrack = subtitlesEnabled ? 0 : -1;
+      subtitleBtn.textContent = subtitlesEnabled ? 'UT: An' : 'UT: Aus';
+      subtitleBtn.classList.toggle('active', subtitlesEnabled);
+      return;
+    }
   }
 
   const tracks = video.textTracks;
@@ -556,12 +561,11 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
   activeChannelId = channelId;
   activeChannelName = title;
   fixedRewindWindow = 0;
-  subtitlesEnabled = false;
 
   playerTitle.textContent = title;
   playerEpgInfo.textContent = '';
-  subtitleBtn.textContent = 'UT: Aus';
-  subtitleBtn.classList.remove('active');
+  subtitleBtn.textContent = subtitlesEnabled ? 'UT: An' : 'UT: Aus';
+  subtitleBtn.classList.toggle('active', subtitlesEnabled);
 
   playerOverlay.classList.remove('hidden');
   updateTimelineUI();
@@ -591,7 +595,8 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
   if (url.includes('.m3u8') && Hls.isSupported()) {
     hls = new Hls({
       liveSyncDurationCount: 3,
-      enableWebVTT: true
+      enableWebVTT: true,
+      subtitleDisplay: subtitlesEnabled
     });
     hls.loadSource(url);
     hls.attachMedia(video);

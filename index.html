@@ -40,7 +40,7 @@
           <h2>Spaltenanzahl im Live-TV</h2>
           <div class="col-options" id="col-options">
             <button class="col-btn focusable" data-cols="1">1 Spalte</button>
-            <button class="col-btn focusable" data-cols="2">2 Spalten</button>
+            <button class="col-btn focusable active" data-cols="2">2 Spalten</button>
             <button class="col-btn focusable" data-cols="3">3 Spalten</button>
             <button class="col-btn focusable" data-cols="4">4 Spalten</button>
           </div>
@@ -49,7 +49,7 @@
         <div class="settings-section">
           <div class="settings-header-row">
             <h2>Senderreihenfolge &amp; Sichtbarkeit</h2>
-            <button id="reset-channels-btn" class="focusable secondary-btn">Standard wiederherstellen</button>
+            <button id="reset-channels-btn" class="action-btn focusable">Standard wiederherstellen</button>
           </div>
           <div id="settings-channel-list" class="settings-list"></div>
         </div>
@@ -58,26 +58,30 @@
 
     <!-- Vollbild Video-Overlay -->
     <div id="player-overlay" class="hidden">
-      <video id="video-player" autoplay crossorigin="anonymous"></video>
+      <video id="video-player" autoplay></video>
       <div id="player-hud">
         <div class="player-hud-header">
-          <div class="player-title-group">
+          <div class="player-title-block">
             <h2 id="player-title">Sendungstitel</h2>
-            <div id="player-epg-info"></div>
+            <div id="player-epg-info" class="player-epg-info"></div>
           </div>
-          <button id="subtitle-btn" class="focusable">UT: Aus</button>
+          <button id="subtitle-btn" class="hud-btn focusable">UT: Keine</button>
         </div>
 
+        <!-- Positions- und Timeshift-Balken -->
         <div id="player-timeline">
           <span id="player-time-left">-00:00</span>
           <div id="progress-track">
+            <div id="progress-show-highlight"></div>
             <div id="progress-fill"></div>
+            <div id="progress-fill-show"></div>
+            <div id="progress-show-marker"></div>
             <div id="progress-thumb"></div>
           </div>
           <span id="player-time-right">LIVE</span>
         </div>
 
-        <p id="player-subtitle">Links/Rechts: Spulen (2s halten = 1 Min.) • Hoch: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
+        <p id="player-subtitle">Links/Rechts: Spulen • Hoch/Runter: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
       </div>
     </div>
   </div>

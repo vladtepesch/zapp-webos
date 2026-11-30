@@ -983,12 +983,15 @@ function showHud() {
   clearTimeout(hudTimeout);
   if (!playerSettingsOverlay.classList.contains('hidden')) return;
 
-  hudTimeout = setTimeout(() => {
-    playerHud.classList.add('fade');
-    if (document.activeElement === subtitleBtn || document.activeElement === playerSettingsBtn) {
-      document.activeElement.blur();
-    }
-  }, 4500);
+  hudTimeout = setTimeout(hideHud, 4500);
+}
+
+function hideHud() {
+  clearTimeout(hudTimeout);
+  playerHud.classList.add('fade');
+  if (playerHud.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
 }
 
 // 4. Tab-Wechsel & 2D-Raster-Navigation für Fernbedienung
@@ -1125,6 +1128,8 @@ document.addEventListener('keydown', (e) => {
       e.preventDefault();
       if (!playerSettingsOverlay.classList.contains('hidden')) {
         closePlayerSettings();
+      } else if (isHudVisible()) {
+        hideHud();
       } else {
         stopStream();
         updateFocusables();

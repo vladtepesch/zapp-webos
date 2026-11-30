@@ -65,7 +65,10 @@
             <h2 id="player-title">Sendungstitel</h2>
             <div id="player-epg-info" class="player-epg-info"></div>
           </div>
-          <button id="subtitle-btn" class="focusable">UT: Aus</button>
+          <div class="player-controls">
+            <button id="player-settings-btn" class="focusable">Einstellungen</button>
+            <button id="subtitle-btn" class="focusable">UT: Aus</button>
+          </div>
         </div>
 
         <div id="player-timeline">
@@ -80,7 +83,30 @@
           <span id="player-time-right">LIVE</span>
         </div>
 
-        <p id="player-subtitle">Links/Rechts: ±15 Sek. (gedrückt: ±1 Min.) • Hoch/Runter: Untertitel • OK: Pause/Play • Zurück: Beenden</p>
+        <p id="player-subtitle">Links/Rechts: ±15 Sek. (gedrückt: ±1 Min.) • Hoch: Einstellungen • Runter: Untertitel • OK: Auswahl/Pause • Zurück: Schließen/Beenden</p>
+      </div>
+
+      <div id="player-settings-overlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="player-settings-title">
+        <div class="player-settings-panel">
+          <div class="player-settings-header">
+            <h2 id="player-settings-title">Wiedergabe-Einstellungen</h2>
+            <button id="player-settings-close" class="focusable">Schließen</button>
+          </div>
+          <div class="player-settings-columns">
+            <section class="player-settings-column">
+              <h3>Videoqualität</h3>
+              <div id="quality-options" class="player-setting-options"></div>
+            </section>
+            <section class="player-settings-column">
+              <h3>Audiostream</h3>
+              <div id="audio-options" class="player-setting-options"></div>
+            </section>
+            <section class="player-settings-column">
+              <h3>Untertitel-Stream</h3>
+              <div id="subtitle-options" class="player-setting-options"></div>
+            </section>
+          </div>
+        </div>
       </div>
     </div>
   </div>

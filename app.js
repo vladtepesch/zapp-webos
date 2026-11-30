@@ -23,6 +23,9 @@ let activeChannelId = null;
 let activeChannelName = '';
 let fixedRewindWindow = 0;
 let seekHoldStartTime = null;
+let selectedSubtitleTrack = 0;
+let selectedQualityLevel = null;
+let playerSettingsUserNavigated = false;
 let subtitlesEnabled = localStorage.getItem(STORAGE_KEY_SUBTITLES) === 'true';
 
 // DOM-Elemente
@@ -31,6 +34,9 @@ const playerOverlay = document.getElementById('player-overlay');
 const playerHud = document.getElementById('player-hud');
 const playerTitle = document.getElementById('player-title');
 const playerEpgInfo = document.getElementById('player-epg-info');
+const playerSettingsBtn = document.getElementById('player-settings-btn');
+const playerSettingsOverlay = document.getElementById('player-settings-overlay');
+const playerSettingsCloseBtn = document.getElementById('player-settings-close');
 const subtitleBtn = document.getElementById('subtitle-btn');
 const timeLeftEl = document.getElementById('player-time-left');
 const timeRightEl = document.getElementById('player-time-right');
@@ -48,6 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSettingsUI();
   setupMediathekSearch();
   setupPlayerTimeline();
+  setupPlayerSettings();
   setupSubtitleButton();
   setInterval(updateChannelEpgProgress, 15000);
   updateFocusables();
@@ -593,11 +600,232 @@ function setupPlayerTimeline() {
   video.addEventListener('seeking', updateTimelineUI);
 }
 
+function setupPlayerSettings() {
+  playerSettingsBtn.addEventListener('click', openPlayerSettings);
+  playerSettingsCloseBtn.addEventListener('click', closePlayerSettings);
+  playerSettingsOverlay.addEventListener('click', (event) => {
+    if (event.target === playerSettingsOverlay) closePlayerSettings();
+  });
+}
+
+function openPlayerSettings() {
+  playerSettingsUserNavigated = false;
+  renderPlayerSettings();
+  playerSettingsOverlay.classList.remove('hidden');
+  showHud();
+
+  const firstOption = playerSettingsOverlay.querySelector('.player-setting-option.selected')
+    || playerSettingsOverlay.querySelector('.player-setting-option');
+  (firstOption || playerSettingsCloseBtn).focus();
+}
+
+function closePlayerSettings() {
+  playerSettingsOverlay.classList.add('hidden');
+  playerSettingsUserNavigated = false;
+  showHud();
+  playerSettingsBtn.focus();
+}
+
+function getHighestQualityLevelIndex() {
+  if (!hls || !hls.levels || hls.levels.length === 0) return -1;
+
+  let highestIndex = 0;
+  for (let i = 1; i < hls.levels.length; i++) {
+    const level = hls.levels[i];
+    const highest = hls.levels[highestIndex];
+    if ((level.height || 0) > (highest.height || 0)
+      || ((level.height || 0) === (highest.height || 0) && (level.bitrate || 0) > (highest.bitrate || 0))) {
+      highestIndex = i;
+    }
+  }
+  return highestIndex;
+}
+
+function formatQualityLabel(level) {
+  const resolution = level.height
+    ? `${level.height}p`
+    : (level.width ? `${level.width}px` : 'Qualität');
+  const bitrate = level.bitrate ? ` • ${Math.round(level.bitrate / 1000)} kb/s` : '';
+  return `${resolution}${bitrate}`;
+}
+
+function getTrackOptionLabel(track, index, type) {
+  const name = track.name || track.label || '';
+  const language = track.lang || track.language || '';
+  let label = name || language || `${type} ${index + 1}`;
+  if (name && language && name.toLowerCase() !== language.toLowerCase()) {
+    label += ` (${language})`;
+  }
+  return label;
+}
+
+function renderSettingOptions(containerId, group, options, selectedValue, unavailableMessage, onSelect) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+
+  if (options.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'player-setting-empty';
+    empty.textContent = unavailableMessage;
+    container.appendChild(empty);
+    return;
+  }
+
+  options.forEach((option) => {
+    const button = document.createElement('button');
+    const selected = String(option.value) === String(selectedValue);
+    button.className = `player-setting-option focusable${selected ? ' selected' : ''}`;
+    button.textContent = option.label;
+    button.dataset.settingGroup = group;
+    button.dataset.settingValue = String(option.value);
+    button.setAttribute('aria-pressed', String(selected));
+    button.addEventListener('click', () => {
+      playerSettingsUserNavigated = true;
+      onSelect(option.value);
+      showHud();
+      renderPlayerSettings();
+      focusPlayerSetting(group, option.value);
+    });
+    container.appendChild(button);
+  });
+}
+
+function focusPlayerSetting(group, value) {
+  const options = playerSettingsOverlay.querySelectorAll('.player-setting-option');
+  for (let i = 0; i < options.length; i++) {
+    if (options[i].dataset.settingGroup === group
+      && options[i].dataset.settingValue === String(value)) {
+      options[i].focus();
+      return;
+    }
+  }
+}
+
+function renderPlayerSettings() {
+  const qualityOptions = [];
+  let selectedQuality = null;
+  let qualityUnavailableMessage = 'Für diesen Stream nicht verfügbar';
+  if (hls) {
+    qualityUnavailableMessage = 'Qualitätsstufen werden geladen …';
+    if (hls.levels && hls.levels.length > 0) {
+      qualityOptions.push({ value: -1, label: 'Automatisch' });
+      hls.levels
+        .map((level, index) => ({ value: index, label: formatQualityLabel(level), level }))
+        .sort((a, b) => (b.level.height || 0) - (a.level.height || 0)
+          || (b.level.bitrate || 0) - (a.level.bitrate || 0))
+        .forEach((option) => qualityOptions.push(option));
+      selectedQuality = selectedQualityLevel === null ? hls.currentLevel : selectedQualityLevel;
+    }
+  }
+  renderSettingOptions(
+    'quality-options',
+    'quality',
+    qualityOptions,
+    selectedQuality,
+    qualityUnavailableMessage,
+    (value) => {
+      if (hls) {
+        selectedQualityLevel = Number(value);
+        hls.currentLevel = selectedQualityLevel;
+      }
+    }
+  );
+
+  const audioOptions = [];
+  let selectedAudio = null;
+  let audioUnavailableMessage = 'Kein Audiostream auswählbar';
+  if (hls && hls.audioTracks && hls.audioTracks.length > 0) {
+    audioOptions.push({ value: -1, label: 'Automatisch' });
+    hls.audioTracks.forEach((track, index) => {
+      audioOptions.push({ value: index, label: getTrackOptionLabel(track, index, 'Audio') });
+    });
+    selectedAudio = hls.audioTrack;
+  } else if (video.audioTracks && video.audioTracks.length > 0) {
+    for (let i = 0; i < video.audioTracks.length; i++) {
+      audioOptions.push({
+        value: i,
+        label: getTrackOptionLabel(video.audioTracks[i], i, 'Audio')
+      });
+      if (video.audioTracks[i].enabled) selectedAudio = i;
+    }
+    if (selectedAudio === null) selectedAudio = 0;
+  }
+  renderSettingOptions(
+    'audio-options',
+    'audio',
+    audioOptions,
+    selectedAudio,
+    audioUnavailableMessage,
+    (value) => {
+      const trackIndex = Number(value);
+      if (hls && hls.audioTracks && hls.audioTracks.length > 0) {
+        hls.audioTrack = trackIndex;
+      } else if (video.audioTracks) {
+        for (let i = 0; i < video.audioTracks.length; i++) {
+          video.audioTracks[i].enabled = i === trackIndex;
+        }
+      }
+    }
+  );
+
+  let selectedSubtitle = subtitlesEnabled ? selectedSubtitleTrack : -1;
+  let subtitleTracks = [];
+  if (hls && hls.subtitleTracks && hls.subtitleTracks.length > 0) {
+    subtitleTracks = hls.subtitleTracks;
+  } else if (video.textTracks && video.textTracks.length > 0) {
+    subtitleTracks = Array.from(video.textTracks);
+  }
+  const subtitleOptions = subtitleTracks.length > 0
+    ? [{ value: -1, label: 'Aus' }]
+    : [];
+  subtitleTracks.forEach((track, index) => {
+    subtitleOptions.push({
+      value: index,
+      label: getTrackOptionLabel(track, index, 'Untertitel')
+    });
+  });
+  renderSettingOptions(
+    'subtitle-options',
+    'subtitle',
+    subtitleOptions,
+    selectedSubtitle,
+    'Keine Untertitel verfügbar',
+    (value) => {
+      const trackIndex = Number(value);
+      subtitlesEnabled = trackIndex >= 0;
+      if (subtitlesEnabled) selectedSubtitleTrack = trackIndex;
+      localStorage.setItem(STORAGE_KEY_SUBTITLES, String(subtitlesEnabled));
+      applySubtitleState();
+    }
+  );
+}
+
+function refreshOpenPlayerSettings() {
+  if (playerSettingsOverlay.classList.contains('hidden')) return;
+
+  const focused = document.activeElement;
+  const group = focused.dataset ? focused.dataset.settingGroup : null;
+  const value = focused.dataset ? focused.dataset.settingValue : null;
+  renderPlayerSettings();
+  if (playerSettingsUserNavigated && group && value !== null) {
+    focusPlayerSetting(group, value);
+    return;
+  }
+
+  const selectedQuality = playerSettingsOverlay.querySelector('#quality-options .selected');
+  if (selectedQuality) {
+    selectedQuality.focus();
+  } else if (focused === playerSettingsCloseBtn) {
+    playerSettingsCloseBtn.focus();
+  }
+}
+
 function setupSubtitleButton() {
   subtitleBtn.addEventListener('click', () => {
     subtitlesEnabled = !subtitlesEnabled;
     localStorage.setItem(STORAGE_KEY_SUBTITLES, String(subtitlesEnabled));
     applySubtitleState();
+    if (!playerSettingsOverlay.classList.contains('hidden')) renderPlayerSettings();
     showHud();
   });
 }
@@ -606,7 +834,8 @@ function applySubtitleState() {
   if (hls) {
     hls.subtitleDisplay = subtitlesEnabled;
     if (hls.subtitleTracks && hls.subtitleTracks.length > 0) {
-      hls.subtitleTrack = subtitlesEnabled ? 0 : -1;
+      if (selectedSubtitleTrack >= hls.subtitleTracks.length) selectedSubtitleTrack = 0;
+      hls.subtitleTrack = subtitlesEnabled ? selectedSubtitleTrack : -1;
       subtitleBtn.textContent = subtitlesEnabled ? 'UT: An' : 'UT: Aus';
       subtitleBtn.classList.toggle('active', subtitlesEnabled);
       return;
@@ -615,8 +844,9 @@ function applySubtitleState() {
 
   const tracks = video.textTracks;
   if (tracks && tracks.length > 0) {
+    if (selectedSubtitleTrack >= tracks.length) selectedSubtitleTrack = 0;
     for (let i = 0; i < tracks.length; i++) {
-      tracks[i].mode = subtitlesEnabled ? 'showing' : 'hidden';
+      tracks[i].mode = subtitlesEnabled && i === selectedSubtitleTrack ? 'showing' : 'hidden';
     }
     subtitleBtn.textContent = subtitlesEnabled ? 'UT: An' : 'UT: Aus';
     subtitleBtn.classList.toggle('active', subtitlesEnabled);
@@ -654,6 +884,8 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
   activeChannelId = channelId;
   activeChannelName = title;
   fixedRewindWindow = 0;
+  selectedSubtitleTrack = 0;
+  selectedQualityLevel = null;
 
   playerTitle.textContent = title;
   playerEpgInfo.textContent = '';
@@ -699,15 +931,27 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
       }
     });
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      const highestLevel = getHighestQualityLevelIndex();
+      if (highestLevel >= 0) {
+        selectedQualityLevel = highestLevel;
+        hls.currentLevel = highestLevel;
+      }
       applySubtitleState();
+      refreshOpenPlayerSettings();
       video.play();
     });
+    hls.on(Hls.Events.LEVELS_UPDATED, refreshOpenPlayerSettings);
+    hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, refreshOpenPlayerSettings);
     hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, () => {
       applySubtitleState();
+      refreshOpenPlayerSettings();
     });
   } else {
     video.src = url;
-    video.addEventListener('loadedmetadata', applySubtitleState, { once: true });
+    video.addEventListener('loadedmetadata', () => {
+      applySubtitleState();
+      refreshOpenPlayerSettings();
+    }, { once: true });
     video.play();
   }
 
@@ -719,6 +963,7 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
 function stopStream() {
   clearTimeout(epgRefreshTimer);
   activeChannelId = null;
+  playerSettingsOverlay.classList.add('hidden');
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -736,10 +981,12 @@ function isHudVisible() {
 function showHud() {
   playerHud.classList.remove('fade');
   clearTimeout(hudTimeout);
+  if (!playerSettingsOverlay.classList.contains('hidden')) return;
+
   hudTimeout = setTimeout(() => {
     playerHud.classList.add('fade');
-    if (document.activeElement === subtitleBtn) {
-      subtitleBtn.blur();
+    if (document.activeElement === subtitleBtn || document.activeElement === playerSettingsBtn) {
+      document.activeElement.blur();
     }
   }, 4500);
 }
@@ -836,6 +1083,35 @@ function findNext2DElement(current, direction) {
   return bestCandidate;
 }
 
+function findNextPlayerSettingElement(current, direction) {
+  const items = Array.from(playerSettingsOverlay.querySelectorAll('.focusable'))
+    .filter((el) => el.offsetParent !== null && el !== current);
+  const currentRect = current.getBoundingClientRect();
+  const currentX = currentRect.left + currentRect.width / 2;
+  const currentY = currentRect.top + currentRect.height / 2;
+  let bestCandidate = null;
+  let bestScore = Infinity;
+
+  items.forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    const dx = rect.left + rect.width / 2 - currentX;
+    const dy = rect.top + rect.height / 2 - currentY;
+    let score = Infinity;
+
+    if (direction === 'ArrowDown' && dy > 20) score = dy + Math.abs(dx) * 2.5;
+    if (direction === 'ArrowUp' && dy < -20) score = Math.abs(dy) + Math.abs(dx) * 2.5;
+    if (direction === 'ArrowRight' && dx > 20) score = dx + Math.abs(dy) * 3;
+    if (direction === 'ArrowLeft' && dx < -20) score = Math.abs(dx) + Math.abs(dy) * 3;
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestCandidate = el;
+    }
+  });
+
+  return bestCandidate;
+}
+
 document.addEventListener('keyup', (e) => {
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     seekHoldStartTime = null;
@@ -847,8 +1123,12 @@ document.addEventListener('keydown', (e) => {
   if (e.keyCode === 461 || e.key === 'Escape' || (e.key === 'Backspace' && document.activeElement.tagName !== 'INPUT')) {
     if (!playerOverlay.classList.contains('hidden')) {
       e.preventDefault();
-      stopStream();
-      updateFocusables();
+      if (!playerSettingsOverlay.classList.contains('hidden')) {
+        closePlayerSettings();
+      } else {
+        stopStream();
+        updateFocusables();
+      }
     }
     return;
   }
@@ -866,15 +1146,32 @@ document.addEventListener('keydown', (e) => {
 
     showHud();
 
+    if (!playerSettingsOverlay.classList.contains('hidden')) {
+      if (isDirectionKey) {
+        e.preventDefault();
+        playerSettingsUserNavigated = true;
+        const nextSetting = findNextPlayerSettingElement(document.activeElement, e.key);
+        if (nextSetting) nextSetting.focus();
+      } else if (e.key === 'Enter' || e.keyCode === 13) {
+        e.preventDefault();
+        if (document.activeElement && playerSettingsOverlay.contains(document.activeElement)) {
+          document.activeElement.click();
+        }
+      }
+      return;
+    }
+
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      subtitleBtn.focus();
+      playerSettingsBtn.focus();
       return;
     }
 
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      if (document.activeElement === subtitleBtn) {
+      if (document.activeElement === playerSettingsBtn) {
+        subtitleBtn.focus();
+      } else if (document.activeElement === subtitleBtn) {
         subtitleBtn.blur();
       }
       return;
@@ -882,7 +1179,9 @@ document.addEventListener('keydown', (e) => {
 
     if (e.key === 'Enter' || e.keyCode === 13) {
       e.preventDefault();
-      if (document.activeElement === subtitleBtn) {
+      if (document.activeElement === playerSettingsBtn) {
+        playerSettingsBtn.click();
+      } else if (document.activeElement === subtitleBtn) {
         subtitleBtn.click();
       } else {
         video.paused ? video.play() : video.pause();

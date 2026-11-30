@@ -456,9 +456,11 @@ h2 {
   color: var(--zapp-text-secondary);
 }
 
-#subtitle-btn {
+#subtitle-btn,
+#player-settings-btn,
+#player-settings-close {
   flex-shrink: 0;
-  font-size: 24px;
+  font-size: 22px;
   font-weight: 700;
   padding: 14px 28px;
   border-radius: 12px;
@@ -468,9 +470,105 @@ h2 {
   cursor: pointer;
 }
 
+#player-settings-btn {
+  font-size: 20px;
+}
+
 #subtitle-btn.active {
   background-color: var(--zapp-accent-pink-dark);
   color: var(--zapp-text-primary);
+}
+
+.player-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+#player-settings-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: rgba(0, 0, 0, 0.88);
+}
+
+#player-settings-overlay.hidden {
+  display: none;
+}
+
+.player-settings-panel {
+  width: 100%;
+  max-width: 1500px;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 36px 42px;
+  border: 2px solid var(--zapp-border-subtle);
+  border-radius: 18px;
+  background: var(--zapp-bg-surface);
+}
+
+.player-settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+
+.player-settings-header h2 {
+  margin: 0;
+  font-size: 32px;
+}
+
+.player-settings-columns {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px;
+}
+
+.player-settings-column {
+  min-width: 0;
+}
+
+.player-settings-column h3 {
+  margin: 0 0 16px;
+  font-size: 24px;
+  color: var(--zapp-accent-pink);
+}
+
+.player-setting-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.player-setting-option {
+  width: 100%;
+  padding: 14px 18px;
+  border: 2px solid var(--zapp-border-subtle);
+  border-radius: 10px;
+  background: var(--zapp-bg-elevated);
+  color: var(--zapp-text-primary);
+  font-size: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.player-setting-option.selected {
+  border-color: var(--zapp-accent-pink);
+  background: var(--zapp-accent-pink-dark);
+}
+
+.player-setting-empty {
+  margin: 0;
+  padding: 14px 18px;
+  color: var(--zapp-text-muted);
+  font-size: 19px;
 }
 
 /* Timeshift / Positionsbalken */

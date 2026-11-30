@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   id="vector"
+   width="218.00854"
+   height="108"
+   viewBox="0 0 322.97562 160"
+   version="1.1"
+   sodipodi:docname="zapp_tv_text.svg"
+   inkscape:version="1.4 (86a8ad7, 2024-10-11)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="true"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="3.0543085"
+     inkscape:cx="109.02632"
+     inkscape:cy="88.563419"
+     inkscape:window-width="1771"
+     inkscape:window-height="1177"
+     inkscape:window-x="2061"
+     inkscape:window-y="-8"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="layer1">
+    <inkscape:page
+       x="0"
+       y="0"
+       width="322.97562"
+       height="160"
+       id="page2"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <g
+     inkscape:groupmode="layer"
+     id="layer1"
+     inkscape:label="util"
+     style="display:inline">
+    <rect
+       style="display:inline;fill:#282828;fill-opacity:1;stroke:none;stroke-width:8.7629;stroke-linecap:round;stroke-opacity:1;paint-order:fill markers stroke"
+       id="rect2"
+       width="401.13339"
+       height="283.26712"
+       x="-32.498112"
+       y="-59.175671" />
+    <text
+       xml:space="preserve"
+       style="font-size:19.7531px;line-height:1.25;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;stroke-width:1.48148"
+       x="176.07187"
+       y="202.74942"
+       id="text3"><tspan
+         sodipodi:role="line"
+         id="tspan3"
+         style="font-size:19.7531px;stroke-width:1.48148"
+         x="176.07187"
+         y="202.74942">convert text to path </tspan><tspan
+         sodipodi:role="line"
+         style="font-size:19.7531px;stroke-width:1.48148"
+         x="176.07187"
+         y="227.4408"
+         id="tspan4">before exporting </tspan><tspan
+         sodipodi:role="line"
+         style="font-size:19.7531px;stroke-width:1.48148"
+         x="176.07187"
+         y="252.13217"
+         id="tspan5">(and undo before saving)</tspan></text>
+    <path
+       style="display:inline;fill:none;stroke:#000000;stroke-width:1.48148px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 20.821052,58.878418 336.5863,24.440076 v 0"
+       id="path1-9"
+       inkscape:label="upperalignment" />
+    <path
+       style="display:inline;fill:none;stroke:#000000;stroke-width:1.48148px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
+       d="M 24.737369,110.75955 340.50262,76.321235 v 0"
+       id="path1"
+       inkscape:label="lower alignment" />
+  </g>
+  <path
+     fill="none"
+     d="m 35.5,143.83 9.5,-24 m 84.5,18 -18.5,-27"
+     stroke-linecap="round"
+     stroke="#ffffff"
+     stroke-width="16"
+     id="path_0"
+     inkscape:export-filename="..\res\logos\zapp_text.svg"
+     inkscape:export-xdpi="241"
+     inkscape:export-ydpi="241"
+     sodipodi:nodetypes="cccc" />
+  <path
+     fill="none"
+     d="m 129.57,96.68 c 0.63,6.6 -4.22,12.45 -10.81,13.08 l -81.08,8.82 c -6.6,0.63 -12.45,-4.22 -13.08,-10.81 L 19.93,62.49 C 19.3,55.89 24.15,50.04 30.74,49.41 l 81.08,-8.82 c 6.6,-0.63 12.45,4.22 13.08,10.81 z"
+     stroke-linecap="round"
+     stroke="#ffffff"
+     stroke-width="18"
+     id="path_1"
+     sodipodi:nodetypes="ccccccccc" />
+  <path
+     fill="none"
+     d="M 61,44.33 43.5,14.83 m 27.5,26 7.5,-26.5"
+     stroke-linecap="round"
+     stroke="#ffffff"
+     stroke-width="7"
+     id="path_2"
+     sodipodi:nodetypes="cccc" />
+  <path
+     fill="#ffffff"
+     d="m 36,15.58 c 0,-4.28021 3.469793,-7.7499966 7.75,-7.7499966 4.280207,0 7.75,3.4697866 7.75,7.7499966 0,4.28021 -3.469793,7.749997 -7.75,7.749997 C 39.469793,23.329997 36,19.86021 36,15.58 m 34,0.5 c 0,-4.28021 3.469793,-7.7499966 7.75,-7.7499966 4.280207,0 7.75,3.4697866 7.75,7.7499966 0,4.28021 -3.469793,7.749997 -7.75,7.749997 C 73.469793,23.829997 70,20.36021 70,16.08"
+     id="path_3"
+     sodipodi:nodetypes="csssccsssc" />
+  <text
+     xml:space="preserve"
+     style="font-size:71.1111px;line-height:1.15;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;stroke-width:1.48148"
+     x="211.71864"
+     y="111.58469"
+     id="text2"
+     transform="matrix(0.97280392,-0.11908897,0.2864997,0.99288359,0,0)"><tspan
+       sodipodi:role="line"
+       id="tspan2"
+       style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:71.1111px;line-height:1.15;font-family:Alef;-inkscape-font-specification:'Alef Bold';letter-spacing:0px;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.48148;stroke-opacity:1"
+       x="211.71864"
+       y="111.58469">Zapp</tspan></text>
+</svg>

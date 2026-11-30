@@ -12,7 +12,8 @@
       <div class="logo">Zapp</div>
       <button class="nav-btn focusable active" data-tab="live">Live-TV</button>
       <button class="nav-btn focusable" data-tab="mediathek">Mediathek</button>
-      <button class="nav-btn focusable" data-tab="settings">Einstellungen</button>
+      <button class="nav-btn nav-btn-info focusable" data-tab="info" aria-label="Info">Info</button>
+      <button class="nav-btn nav-btn-settings focusable" data-tab="settings" aria-label="Einstellungen">Einstellungen</button>
     </nav>
 
     <main id="content">
@@ -30,6 +31,11 @@
           <button id="search-btn" class="focusable">Suchen</button>
         </div>
         <div id="mediathek-results" class="list"></div>
+      </section>
+      
+      <!-- Info Ansicht -->
+      <section id="view-info" class="view">
+        <h1>Info</h1>
       </section>
 
       <!-- Einstellungen Ansicht -->

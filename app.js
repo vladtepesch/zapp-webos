@@ -1122,6 +1122,13 @@ function findNext2DElement(current, direction) {
   const cCenterX = cRect.left + cRect.width / 2;
   const cCenterY = cRect.top + cRect.height / 2;
 
+  if (current.dataset.tab === 'info' && direction === 'ArrowRight') {
+    return document.querySelector('#sidebar .nav-btn[data-tab="settings"]');
+  }
+  if (current.dataset.tab === 'settings' && direction === 'ArrowLeft') {
+    return document.querySelector('#sidebar .nav-btn[data-tab="info"]');
+  }
+
   // Aus der Seitenleiste mit Pfeil-Rechts direkt in den Inhaltsbereich springen
   if (direction === 'ArrowRight' && current.closest('#sidebar')) {
     const contentItems = allVisible.filter((el) => el.closest('#content'));

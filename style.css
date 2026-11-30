@@ -42,6 +42,7 @@ body {
 
 /* Seitenleiste */
 #sidebar {
+  position: relative;
   width: 300px;
   background-color: var(--zapp-bg-surface);
   padding: 40px 25px;
@@ -58,12 +59,12 @@ body {
   margin-bottom: 28px;
   padding-left: 15px;
   letter-spacing: 0.5px;
-  width: 100px;
+  width: 100%;
   height: 100px;
   align-self: center;
   background-color: var(--zapp-accent-pink);
-  -webkit-mask-image: url("res/logos/ic_zapp_tv.svg");
-  mask-image: url("res/logos/ic_zapp_tv.svg");
+  -webkit-mask-image: url("res/logos/zapp_text.svg");
+  mask-image: url("res/logos/zapp_text.svg");
   -webkit-mask-size: contain;
   mask-size: contain;
   -webkit-mask-repeat: no-repeat;
@@ -88,6 +89,62 @@ body {
   background-color: var(--zapp-accent-pink-dark);
   color: var(--zapp-text-primary);
   font-weight: 600;
+}
+
+.nav-btn-info {
+  position: absolute;
+  left: 25px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc((100% - 68px) / 2);
+  height: 72px;
+  margin-top: 0;
+  font-size: 0;
+}
+
+.nav-btn-info::before {
+  content: '';
+  width: 48px;
+  height: 48px;
+  background-color: currentColor;
+  -webkit-mask-image: url("res/info.svg");
+  mask-image: url("res/info.svg");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+.nav-btn-settings {
+  position: absolute;
+  right: 25px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc((100% - 68px) / 2);
+  height: 72px;
+  margin-top: 0;
+  font-size: 0;
+}
+
+.nav-btn-settings::before {
+  content: '';
+  width: 48px;
+  height: 48px;
+  background-color: currentColor;
+  -webkit-mask-image: url("res/settings.svg");
+  mask-image: url("res/settings.svg");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 /* Hauptbereich */

@@ -427,11 +427,53 @@ h2 {
 }
 
 .order-btn.toggle-vis.visible {
-  color: var(--zapp-success-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0;
+}
+.order-btn.toggle-vis.visible::before {
+  content: "";
+  width: 24px;
+  height: 24px;
+  align-self: center;
+  background-color: currentColor; 
+  -webkit-mask-image: url("res/visible.svg");
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-image: url("res/visible.svg");
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  font-size: 0;
+
 }
 
 .order-btn.toggle-vis.hidden-state {
   color: var(--zapp-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0;
+}
+.order-btn.toggle-vis.hidden-state::before{
+  content: "";
+  
+  width: 24px;
+  height: 24px;
+  align-self: center;
+  background-color: currentColor; 
+  -webkit-mask-image: url("res/invis.svg");
+  -webkit-mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-image: url("res/invis.svg");
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  font-size: 0;
+
 }
 
 /* Fokus-Zustand für Fernbedienung */

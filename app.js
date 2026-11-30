@@ -423,13 +423,13 @@ function renderChannelOrderSettings(focusSelector = null) {
     const upBtn = document.createElement('button');
     upBtn.className = 'order-btn focusable';
     upBtn.dataset.action = `up-${channel.id}`;
-    upBtn.textContent = '▲ Hoch';
+    upBtn.textContent = '▲';
     upBtn.addEventListener('click', () => moveChannel(idx, -1, `up-${channel.id}`));
 
     const downBtn = document.createElement('button');
     downBtn.className = 'order-btn focusable';
     downBtn.dataset.action = `down-${channel.id}`;
-    downBtn.textContent = '▼ Runter';
+    downBtn.textContent = '▼';
     downBtn.addEventListener('click', () => moveChannel(idx, 1, `down-${channel.id}`));
 
     const visBtn = document.createElement('button');

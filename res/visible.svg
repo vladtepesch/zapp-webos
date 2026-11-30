@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+
+<svg
+   width="40.646736"
+   height="25.670294"
+   viewBox="0 0 10.754449 6.7919319"
+   version="1.1"
+   id="svg1"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:document-units="mm">
+    <inkscape:page
+       x="0"
+       y="0"
+       width="10.754449"
+       height="6.7919321"
+       id="page3"
+       margin="0"
+       bleed="0" />
+  </sodipodi:namedview>
+  <defs
+     id="defs1" />
+  <g
+     inkscape:label="Layer 1"
+     inkscape:groupmode="layer"
+     id="layer1"
+     transform="translate(-0.97277555,-2.9540342)">
+    <g
+       id="g3"
+       transform="translate(0.02470845,0.83012211)">
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.565;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         d="M 1.2335209,5.6901125 C 2.6227526,3.4217687 4.7462624,2.3695221 6.389207,2.4074179 c 1.7470472,0.040297 3.801144,1.128088 5.030809,3.2826946 v 0.019897"
+         id="path2"
+         sodipodi:nodetypes="cscc" />
+      <path
+         style="fill:none;stroke:#000000;stroke-width:0.565;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"
+         d="m 1.2305669,5.7470538 c 1.3892317,2.268344 3.5127415,2.92268 5.1556861,2.884785 1.7470472,-0.0403 3.801144,-0.730179 5.030809,-2.884785 v -0.0199"
+         id="path2-9"
+         sodipodi:nodetypes="cscc" />
+      <ellipse
+         style="fill:#000000;fill-opacity:1;stroke:none;stroke-width:1.5875;stroke-linecap:round;stroke-opacity:1;paint-order:fill markers stroke"
+         id="path3"
+         cx="6.2618594"
+         cy="5.6204786"
+         rx="2.1434913"
+         ry="2.1984525" />
+    </g>
+  </g>
+</svg>

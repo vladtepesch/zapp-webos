@@ -10,6 +10,7 @@ const STORAGE_KEY_COLS = 'zapp_webos_columns';
 const STORAGE_KEY_ORDER = 'zapp_webos_channel_order';
 const STORAGE_KEY_HIDDEN = 'zapp_webos_hidden_channels';
 const STORAGE_KEY_QUALITY = 'zapp_webos_default_quality';
+const STORAGE_KEY_FONT_SCALE = 'zapp_webos_font_scale';
 const STORAGE_KEY_SUBTITLES = 'zapp_webos_subtitles_enabled';
 
 
@@ -51,6 +52,7 @@ const progressThumb = document.getElementById('progress-thumb');
 document.addEventListener('DOMContentLoaded', () => {
   applySavedColumnSetting();
   applySavedQualitySetting();
+  applySavedFontScaleSetting();
   loadChannels();
   setupNavigation();
   setupSettingsUI();
@@ -91,6 +93,23 @@ function applySavedQualitySetting() {
   const quality = getSavedQuality();
   document.querySelectorAll('.quality-opt-btn').forEach((btn) => {
     const active = btn.dataset.quality === quality;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function getSavedFontScale() {
+  const scale = parseFloat(localStorage.getItem(STORAGE_KEY_FONT_SCALE));
+  return [0.8, 0.9, 1, 1.1, 1.2, 1.3].includes(scale) ? scale : 1;
+}
+
+function applySavedFontScaleSetting() {
+  const scale = getSavedFontScale();
+  document.querySelectorAll('#content .view').forEach((view) => {
+    view.style.zoom = String(scale);
+  });
+  document.querySelectorAll('.font-scale-opt-btn').forEach((btn) => {
+    const active = parseFloat(btn.dataset.scale) === scale;
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-pressed', String(active));
   });
@@ -372,6 +391,13 @@ function setupSettingsUI() {
     });
   });
 
+  document.querySelectorAll('.font-scale-opt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      localStorage.setItem(STORAGE_KEY_FONT_SCALE, btn.dataset.scale);
+      applySavedFontScaleSetting();
+    });
+  });
+
   const resetBtn = document.getElementById('reset-settings-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
@@ -379,8 +405,10 @@ function setupSettingsUI() {
       localStorage.removeItem(STORAGE_KEY_ORDER);
       localStorage.removeItem(STORAGE_KEY_HIDDEN);
       localStorage.removeItem(STORAGE_KEY_QUALITY);
+      localStorage.removeItem(STORAGE_KEY_FONT_SCALE);
       applySavedColumnSetting();
       applySavedQualitySetting();
+      applySavedFontScaleSetting();
       renderChannelGrid();
       renderChannelOrderSettings();
       updateFocusables();

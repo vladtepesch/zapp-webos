@@ -737,6 +737,28 @@ h2 {
   cursor: pointer;
 }
 
+.font-scale-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.font-scale-opt-btn {
+  background-color: var(--zapp-bg-elevated);
+  border: 4px solid transparent;
+  color: var(--zapp-text-secondary);
+  font-size: 22px;
+  font-weight: 600;
+  padding: 16px 24px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.font-scale-opt-btn.active {
+  background-color: var(--zapp-accent-pink-dark);
+  color: var(--zapp-text-primary);
+}
+
 .quality-opt-btn.active {
   background-color: var(--zapp-accent-pink-dark);
   color: var(--zapp-text-primary);

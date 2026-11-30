@@ -1,11 +1,16 @@
-const ZAPP_CHANNELS_URL = 'https://' + 'raw.githubusercontent.com/mediathekview/zapp/main/app/src/main/res/raw/channels.json';
+// const CHANNEL_INFOS = imported from './res/data/channels.js' via <script> in index.html
+
 const ZAPP_EPG_BASE_URL = 'https://' + 'api.zapp.mediathekview.de/v1/shows/';
 const MEDIATHEK_API_URL = 'https://' + 'mediathekviewweb.de/api/query';
+
+const ZAPP_CHANNEL_URL_LIST = 'https://' + 'api.zapp.mediathekview.de/v1/channelInfoList';
+
 
 const STORAGE_KEY_COLS = 'zapp_webos_columns';
 const STORAGE_KEY_ORDER = 'zapp_webos_channel_order';
 const STORAGE_KEY_HIDDEN = 'zapp_webos_hidden_channels';
 const STORAGE_KEY_SUBTITLES = 'zapp_webos_subtitles_enabled';
+
 
 let allChannels = [];
 let epgCache = {};
@@ -97,16 +102,52 @@ function getOrderedChannels() {
 
 // 1. Senderliste laden & rendern
 async function loadChannels() {
+  if (!channelOrder.length) return [...allChannels];
+  const map = new Map(allChannels.map((c) => [c.id, c]));
+  const result = [];
+  channelOrder.forEach((id) => {
+    if (map.has(id)) {
+      result.push(map.get(id));
+      map.delete(id);
+    }
+  });
+  map.forEach((c) => result.push(c));
+  return result;
+}
+
+// 2. Senderliste aus lokaler res/data/channel.json + Live-URL-Override via Zapp-API laden
+async function loadChannels() {
   const grid = document.getElementById('channel-grid');
-  try {
-    const response = await fetch(ZAPP_CHANNELS_URL);
-    const channels = await response.json();
-    allChannels = channels.filter((c) => Boolean(c.stream_url));
+  //try {
+    const infoRes = await fetch(ZAPP_CHANNEL_URL_LIST).catch(() => null);
+
+    const channels = CHANNEL_INFOS;
+    const liveInfoMap = new Map();
+
+    if (infoRes && infoRes.ok) {
+      const infoList = await infoRes.json();
+      if (Array.isArray(infoList)) {
+        infoList.forEach((item) => {
+          if (item.id && item.streamUrl) {
+            liveInfoMap.set(item.id, item.streamUrl);
+          }
+        });
+      }
+    }
+
+    allChannels = channels
+      .filter((c) => Boolean(liveInfoMap.get(c.id) || c.stream_url))
+      .map((c) => ({
+        ...c,
+        stream_url: liveInfoMap.get(c.id) || c.stream_url
+      }));
+
     renderChannelGrid();
     renderChannelOrderSettings();
-  } catch (err) {
-    grid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte Internetverbindung prüfen.';
-  }
+  //} catch (err) {
+  //  grid.innerHTML = 'Fehler beim Laden der Senderliste. Bitte prüfen, ob res/data/channel.json existiert.';
+  //}
+
 }
 
 function renderChannelGrid() {
@@ -133,7 +174,7 @@ function renderChannelGrid() {
     logoBox.className = 'channel-logo-box';
 
     const baseId = channel.id.split('_')[0];
-    const primaryLogo = `res/logos/channel_logo_${channel.id}.svg`;
+    const primaryLogo = `res/logos/${channel.logo_name}.svg`;
     const fallbackLogo = `res/logos/channel_logo_${baseId}.svg`;
 
     const img = document.createElement('img');

@@ -14,6 +14,7 @@ const STORAGE_KEY_SUBTITLES = 'zapp_webos_subtitles_enabled';
 
 let allChannels = [];
 let epgCache = {};
+let channelEpgRefreshTimers = new Map();
 let hls = null;
 let hudTimeout = null;
 let epgRefreshTimer = null;
@@ -48,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupMediathekSearch();
   setupPlayerTimeline();
   setupSubtitleButton();
+  setInterval(updateChannelEpgProgress, 15000);
   updateFocusables();
 });
 
@@ -151,6 +153,9 @@ async function loadChannels() {
 }
 
 function renderChannelGrid() {
+  channelEpgRefreshTimers.forEach((timer) => clearTimeout(timer));
+  channelEpgRefreshTimers.clear();
+
   const grid = document.getElementById('channel-grid');
   const ordered = getOrderedChannels();
   const hiddenSet = getHiddenChannels();
@@ -220,24 +225,65 @@ function renderChannelGrid() {
 async function fetchChannelEpg(channelId, targetContainer = null) {
   try {
     const res = await fetch(`${ZAPP_EPG_BASE_URL}${encodeURIComponent(channelId)}`);
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if (targetContainer) scheduleChannelEpgRefresh(channelId, targetContainer, null);
+      return null;
+    }
     const data = await res.json();
     const show = Array.isArray(data.shows) ? data.shows[0] : data.shows;
-    if (!show) return null;
+    if (!show) {
+      if (targetContainer) scheduleChannelEpgRefresh(channelId, targetContainer, null);
+      return null;
+    }
 
     epgCache[channelId] = show;
 
     if (targetContainer) {
       updateCardEpgUI(targetContainer, show);
+      scheduleChannelEpgRefresh(channelId, targetContainer, show);
     }
     return show;
   } catch (e) {
     if (targetContainer) {
       const timeEl = targetContainer.querySelector('.epg-time');
       if (timeEl) timeEl.textContent = 'Live';
+      scheduleChannelEpgRefresh(channelId, targetContainer, null);
     }
     return null;
   }
+}
+
+function scheduleChannelEpgRefresh(channelId, targetContainer, show) {
+  const existingTimer = channelEpgRefreshTimers.get(channelId);
+  if (existingTimer) clearTimeout(existingTimer);
+
+  if (!targetContainer.isConnected) {
+    channelEpgRefreshTimers.delete(channelId);
+    return;
+  }
+
+  const endMs = show && show.endTime ? new Date(show.endTime).getTime() : NaN;
+  const untilEndMs = endMs - Date.now();
+  const delayMs = Number.isFinite(endMs) && untilEndMs > 0
+    ? untilEndMs + 3000
+    : 30000;
+  const timer = setTimeout(() => {
+    channelEpgRefreshTimers.delete(channelId);
+    if (targetContainer.isConnected) {
+      fetchChannelEpg(channelId, targetContainer);
+    }
+  }, delayMs);
+
+  channelEpgRefreshTimers.set(channelId, timer);
+}
+
+function updateChannelEpgProgress() {
+  document.querySelectorAll('.channel-card').forEach((card) => {
+    const show = epgCache[card.dataset.channelId];
+    if (show) {
+      updateCardEpgProgress(card.querySelector('.channel-right'), show);
+    }
+  });
 }
 
 function formatClock(isoString) {
@@ -251,7 +297,6 @@ function updateCardEpgUI(container, show) {
   const timeEl = container.querySelector('.epg-time');
   const titleEl = container.querySelector('.epg-title');
   const subEl = container.querySelector('.epg-subtitle');
-  const fillEl = container.querySelector('.epg-progress-fill');
 
   const startStr = formatClock(show.startTime);
   const endStr = formatClock(show.endTime);
@@ -259,13 +304,20 @@ function updateCardEpgUI(container, show) {
   if (titleEl) titleEl.textContent = show.title || 'Live-Stream';
   if (subEl) subEl.textContent = show.subtitle || '';
 
-  if (fillEl && show.startTime && show.endTime) {
-    const startMs = new Date(show.startTime).getTime();
-    const endMs = new Date(show.endTime).getTime();
-    const nowMs = Date.now();
-    const pct = endMs > startMs ? Math.min(100, Math.max(0, ((nowMs - startMs) / (endMs - startMs)) * 100)) : 0;
-    fillEl.style.width = `${pct.toFixed(1)}%`;
-  }
+  updateCardEpgProgress(container, show);
+}
+
+function updateCardEpgProgress(container, show) {
+  const fillEl = container && container.querySelector('.epg-progress-fill');
+  if (!fillEl) return;
+
+  const startMs = new Date(show.startTime).getTime();
+  const endMs = new Date(show.endTime).getTime();
+  const nowMs = Date.now();
+  const pct = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs
+    ? Math.min(100, Math.max(0, ((nowMs - startMs) / (endMs - startMs)) * 100))
+    : 0;
+  fillEl.style.width = `${pct.toFixed(1)}%`;
 }
 
 // Einstellungen-UI

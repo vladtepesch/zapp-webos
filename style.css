@@ -97,6 +97,36 @@ body {
   overflow-y: auto;
 }
 
+#content,
+.player-settings-panel {
+  scrollbar-width: thin;
+  scrollbar-color: #555761 transparent;
+}
+
+#content::-webkit-scrollbar,
+.player-settings-panel::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+#content::-webkit-scrollbar-track,
+.player-settings-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+#content::-webkit-scrollbar-thumb,
+.player-settings-panel::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: #555761;
+  background-clip: padding-box;
+}
+
+#content::-webkit-scrollbar-thumb:hover,
+.player-settings-panel::-webkit-scrollbar-thumb:hover {
+  background-color: var(--zapp-accent-pink);
+}
+
 .view {
   display: none;
 }

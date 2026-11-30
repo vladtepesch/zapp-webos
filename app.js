@@ -1291,8 +1291,9 @@ function setupNavigation() {
       document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
 
       btn.classList.add('active');
-      document.getElementById(`view-${btn.dataset.tab}`).classList.add('active');
-      updateFocusables();
+      const view = document.getElementById(`view-${btn.dataset.tab}`);
+      view.classList.add('active');
+      if (!focusFirstInView(view)) updateFocusables();
     });
   });
 }
@@ -1301,6 +1302,15 @@ function getVisibleFocusables() {
   return Array.from(document.querySelectorAll('.focusable')).filter(
     (el) => el.offsetParent !== null
   );
+}
+
+function focusFirstInView(view) {
+  const firstItem = getVisibleFocusables().find((item) => view.contains(item));
+  if (!firstItem) return false;
+
+  firstItem.focus();
+  firstItem.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  return true;
 }
 
 function updateFocusables() {
@@ -1471,6 +1481,14 @@ document.addEventListener('keydown', (e) => {
       } else {
         stopStream();
         updateFocusables();
+      }
+    } else {
+      const activeView = document.querySelector('#content .view.active');
+      if (activeView && activeView.contains(document.activeElement)) {
+        e.preventDefault();
+        const tab = activeView.id.slice('view-'.length);
+        const navButton = document.querySelector(`#sidebar .nav-btn[data-tab="${tab}"]`);
+        if (navButton) navButton.focus();
       }
     }
     return;

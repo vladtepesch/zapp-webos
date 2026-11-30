@@ -1277,6 +1277,11 @@ function setupInfoTabs() {
   });
 }
 
+function scrollContentToBoundary(direction) {
+  const content = document.getElementById('content');
+  content.scrollTop = direction === 'ArrowDown' ? content.scrollHeight : 0;
+}
+
 function scrollInfoContent(direction) {
   const content = document.getElementById('content');
   const amount = Math.max(180, Math.round(content.clientHeight * 0.65));
@@ -1396,15 +1401,16 @@ function findNext2DElement(current, direction) {
 
   let verticalGroupFallback = null;
   let candidateItems = items;
-  if (
-    current.closest('#sidebar')
-    && (direction === 'ArrowUp' || direction === 'ArrowDown')
-  ) {
+  const isVerticalDirection = direction === 'ArrowUp' || direction === 'ArrowDown';
+  const activeView = current.closest('#content .view.active');
+  if (isVerticalDirection && current.closest('#sidebar')) {
     candidateItems = items.filter((el) => el.closest('#sidebar'));
+  } else if (isVerticalDirection && activeView) {
+    candidateItems = items.filter((el) => activeView.contains(el));
   }
 
   const currentSettingsGroup = current.closest('#view-settings.active .settings-group');
-  if (currentSettingsGroup && (direction === 'ArrowUp' || direction === 'ArrowDown')) {
+  if (currentSettingsGroup && isVerticalDirection) {
     const groups = Array.from(document.querySelectorAll('#view-settings.active .settings-group'));
     const groupIndex = groups.indexOf(currentSettingsGroup);
     const nextGroupIndex = groupIndex + (direction === 'ArrowDown' ? 1 : -1);
@@ -1637,6 +1643,11 @@ document.addEventListener('keydown', (e) => {
     if (nextEl) {
       nextEl.focus();
       nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    } else if (
+      ['ArrowUp', 'ArrowDown'].includes(e.key)
+      && document.getElementById('content').contains(document.activeElement)
+    ) {
+      scrollContentToBoundary(e.key);
     }
   }
 });

@@ -58,6 +58,9 @@ document.addEventListener('DOMContentLoaded', () => {
   setupPlayerTimeline();
   setupPlayerSettings();
   setupSubtitleButton();
+  setupInfoTabs();
+  setupReadmeContent();
+  renderSoftwareLicenses();
   setInterval(updateChannelEpgProgress, 15000);
   updateFocusables();
 });
@@ -1088,6 +1091,170 @@ function hideHud() {
   }
 }
 
+async function setupReadmeContent() {
+  const container = document.getElementById('readme-content');
+  if (!container) return;
+
+  try {
+    const response = await fetch('README.md', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`README konnte nicht geladen werden (${response.status})`);
+    const markdown = await response.text();
+    container.innerHTML = marked.parse(markdown, { gfm: true, breaks: false });
+
+    container.querySelectorAll('a[href]').forEach((link) => {
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener');
+    });
+    container.querySelectorAll('img').forEach((image) => {
+      if (/banner/i.test(image.getAttribute('src') || '')) {
+        const banner = document.createElement('div');
+        banner.className = 'about-banner';
+        image.replaceWith(banner);
+        banner.appendChild(image);
+      } else {
+        const screenshot = document.createElement('div');
+        screenshot.className = 'about-screenshot';
+        image.replaceWith(screenshot);
+        screenshot.appendChild(image);
+      }
+    });
+  } catch (error) {
+    container.innerHTML = '<p class="info-error">Die README.md konnte nicht geladen werden.</p>';
+  }
+}
+
+function renderSoftwareLicenses() {
+  const container = document.getElementById('software-license-list');
+  container.textContent = '';
+
+  USED_SOFTWARE.forEach((software, index) => {
+    const entry = document.createElement('article');
+    entry.className = 'software-license-entry';
+
+    const heading = document.createElement('div');
+    heading.className = 'software-license-heading';
+
+    const name = document.createElement('span');
+    name.className = 'software-license-name';
+    name.textContent = software.name;
+    heading.appendChild(name);
+
+    if (software.version && software.version !== 'N/A') {
+      const version = document.createElement('span');
+      version.className = 'software-license-version';
+      version.textContent = software.version;
+      heading.appendChild(version);
+    }
+
+    const usage = document.createElement('p');
+    usage.className = 'software-license-usage';
+    usage.textContent = software.usage || '';
+
+    const actions = document.createElement('div');
+    actions.className = 'software-license-actions';
+
+    if (software.project_url) {
+      const projectLink = document.createElement('a');
+      projectLink.className = 'software-project-button focusable';
+      projectLink.href = software.project_url;
+      projectLink.target = '_blank';
+      projectLink.rel = 'noopener';
+      projectLink.setAttribute('aria-label', `Projektseite von ${software.name} öffnen`);
+      projectLink.textContent = `🌐 ${software.project_url}`;
+      actions.appendChild(projectLink);
+    }
+
+    const details = document.createElement('div');
+    details.id = `software-license-details-${index}`;
+    details.className = 'software-license-details';
+    details.hidden = true;
+
+    const toggle = document.createElement('button');
+    toggle.className = 'software-license-toggle focusable';
+    toggle.type = 'button';
+    toggle.setAttribute('aria-expanded', 'false');
+    toggle.setAttribute('aria-controls', details.id);
+
+    const toggleIcon = document.createElement('span');
+    toggleIcon.className = 'software-license-toggle-icon';
+    toggleIcon.textContent = '▸';
+    toggle.appendChild(toggleIcon);
+
+    const licenseName = document.createElement('span');
+    licenseName.textContent = software.license || 'Lizenztext';
+    toggle.appendChild(licenseName);
+
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') === 'true';
+      toggle.setAttribute('aria-expanded', String(!expanded));
+      toggleIcon.textContent = expanded ? '▸' : '▾';
+      details.hidden = expanded;
+
+      if (!expanded && !details.dataset.loaded) {
+        details.textContent = '';
+        loadSoftwareLicense(software, details);
+      }
+    });
+
+    actions.appendChild(toggle);
+    entry.appendChild(heading);
+    entry.appendChild(usage);
+    entry.appendChild(actions);
+    entry.appendChild(details);
+    container.appendChild(entry);
+  });
+}
+
+async function loadSoftwareLicense(software, details) {
+  if (!software.license_file) {
+    details.textContent = 'Für diesen Eintrag ist keine separate Lizenzdatei hinterlegt.';
+    details.dataset.loaded = 'true';
+    return;
+  }
+
+  try {
+    const response = await fetch(software.license_file);
+    if (!response.ok) {
+      throw new Error(`Laden der Lizenzdatei fehlgeschlagen (${response.status}): ${software.license_file}`);
+    }
+
+    const licenseText = await response.text();
+    const pre = document.createElement('pre');
+    pre.className = 'software-license-text';
+    pre.textContent = licenseText;
+    details.appendChild(pre);
+    details.dataset.loaded = 'true';
+  } catch (error) {
+    console.error(error);
+    details.textContent = `Die Lizenzdatei „${software.license_file}“ konnte nicht geladen werden.`;
+  }
+}
+
+function setupInfoTabs() {
+  const tabs = Array.from(document.querySelectorAll('.info-tab'));
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tabs.forEach((item) => {
+        const active = item === tab;
+        item.classList.toggle('active', active);
+        item.setAttribute('aria-selected', String(active));
+      });
+
+      document.querySelectorAll('.info-panel').forEach((panel) => {
+        panel.classList.toggle('active', panel.id === `info-panel-${tab.dataset.infoTab}`);
+      });
+      document.getElementById('content').scrollTop = 0;
+    });
+  });
+}
+
+function scrollInfoContent(direction) {
+  const content = document.getElementById('content');
+  const amount = Math.max(180, Math.round(content.clientHeight * 0.65));
+  content.scrollTop += direction === 'ArrowDown' ? amount : -amount;
+}
+
 // 4. Tab-Wechsel & 2D-Raster-Navigation für Fernbedienung
 function setupNavigation() {
   document.querySelectorAll('.nav-btn').forEach((btn) => {
@@ -1121,6 +1288,48 @@ function findNext2DElement(current, direction) {
   const cRect = current.getBoundingClientRect();
   const cCenterX = cRect.left + cRect.width / 2;
   const cCenterY = cRect.top + cRect.height / 2;
+  const softwarePanel = document.querySelector('#view-info.active #info-panel-software.active');
+
+  if (
+    current.dataset.tab === 'info'
+    && direction === 'ArrowDown'
+    && document.getElementById('view-info').classList.contains('active')
+  ) {
+    return document.querySelector('#view-info .info-tab.active');
+  }
+
+  if (
+    current.classList.contains('info-tab')
+    && direction === 'ArrowDown'
+    && softwarePanel
+  ) {
+    return softwarePanel.querySelector('.software-project-button, .software-license-toggle');
+  }
+
+  const licenseEntry = current.closest('.software-license-entry');
+  if (softwarePanel && licenseEntry) {
+    const entries = Array.from(softwarePanel.querySelectorAll('.software-license-entry'));
+    const entryIndex = entries.indexOf(licenseEntry);
+    const isProjectLink = current.classList.contains('software-project-button');
+    const isLicenseToggle = current.classList.contains('software-license-toggle');
+
+    if (isProjectLink && direction === 'ArrowRight') {
+      return licenseEntry.querySelector('.software-license-toggle');
+    }
+    if (isLicenseToggle && direction === 'ArrowLeft') {
+      return licenseEntry.querySelector('.software-project-button')
+        || softwarePanel.querySelector('.software-license-toggle');
+    }
+    if (direction === 'ArrowDown' && entryIndex < entries.length - 1) {
+      return entries[entryIndex + 1].querySelector('.software-project-button, .software-license-toggle');
+    }
+    if (direction === 'ArrowUp') {
+      if (entryIndex > 0) {
+        return entries[entryIndex - 1].querySelector('.software-license-toggle, .software-project-button');
+      }
+      return document.querySelector('#info-tab-software');
+    }
+  }
 
   if (current.dataset.tab === 'info' && direction === 'ArrowRight') {
     return document.querySelector('#sidebar .nav-btn[data-tab="settings"]');
@@ -1322,6 +1531,23 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.keyCode === 13) && document.activeElement && document.activeElement.tagName !== 'INPUT') {
     e.preventDefault();
     document.activeElement.click();
+    return;
+  }
+
+  const activeInfoPanel = document.querySelector('#view-info.active .info-panel.active');
+  const activeElement = document.activeElement;
+  const isExpandedLicense = activeInfoPanel
+    && activeInfoPanel.id === 'info-panel-software'
+    && activeElement.classList.contains('software-license-toggle')
+    && activeElement.getAttribute('aria-expanded') === 'true';
+  if (
+    activeInfoPanel
+    && !activeElement.closest('#sidebar')
+    && ['ArrowUp', 'ArrowDown'].includes(e.key)
+    && (activeInfoPanel.id === 'info-panel-about' || isExpandedLicense)
+  ) {
+    e.preventDefault();
+    scrollInfoContent(e.key);
     return;
   }
 

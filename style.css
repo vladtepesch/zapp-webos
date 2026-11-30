@@ -192,6 +192,246 @@ body {
   display: block;
 }
 
+/* Info */
+.info-header-row {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  margin-bottom: 30px;
+}
+
+.info-header-row h1 {
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+.info-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 0;
+  border-bottom: 2px solid var(--zapp-border-subtle);
+}
+
+.info-tab {
+  border: 3px solid transparent;
+  border-radius: 12px 12px 0 0;
+  background: transparent;
+  color: var(--zapp-text-secondary);
+  font-size: 24px;
+  font-weight: 600;
+  padding: 14px 22px;
+}
+
+.info-tab.active {
+  border-bottom-color: var(--zapp-accent-pink);
+  color: var(--zapp-text-primary);
+  background-color: var(--zapp-bg-surface);
+}
+
+.info-content {
+  max-width: 1460px;
+}
+
+.info-panel {
+  display: none;
+}
+
+.info-panel.active {
+  display: block;
+}
+
+.info-panel h2 {
+  margin-bottom: 18px;
+}
+
+.info-panel h3 {
+  margin: 22px 0 12px;
+  font-size: 26px;
+}
+
+.info-panel p,
+.info-panel li {
+  font-size: 24px;
+  line-height: 1.45;
+  color: var(--zapp-text-secondary);
+}
+
+.info-panel p {
+  margin-bottom: 14px;
+}
+
+.info-panel ul {
+  margin: 0 0 20px 34px;
+}
+
+.info-panel a {
+  color: var(--zapp-accent-pink);
+}
+
+.about-banner {
+  margin-bottom: 20px;
+  padding: 18px 24px;
+  border-radius: 16px;
+  background: var(--zapp-bg-surface);
+}
+
+.about-banner img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.info-warning {
+  padding: 18px 22px;
+  border-left: 8px solid var(--zapp-accent-pink);
+  border-radius: 10px;
+  background: var(--zapp-bg-surface);
+  color: var(--zapp-text-primary) !important;
+}
+
+.about-screenshots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 24px;
+}
+
+.about-screenshots img {
+  width: 100%;
+  max-height: 290px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: var(--zapp-bg-surface);
+}
+
+.readme-content img {
+  max-width: 100%;
+}
+
+.readme-content .about-screenshot {
+  display: inline-block;
+  width: calc(50% - 10px);
+  margin: 12px 8px 0 0;
+  vertical-align: top;
+  border-radius: 12px;
+  background: var(--zapp-bg-surface);
+  overflow: hidden;
+}
+
+.readme-content .about-screenshot img {
+  display: block;
+  width: 100%;
+  max-height: 290px;
+  object-fit: cover;
+}
+
+.readme-content code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--zapp-bg-elevated);
+}
+
+.readme-content .info-error {
+  color: var(--zapp-live-red);
+}
+
+.software-license-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.software-license-entry {
+  padding: 22px 26px;
+  border: 1px solid var(--zapp-border-subtle);
+  border-radius: 14px;
+  background: var(--zapp-bg-surface);
+}
+
+.software-license-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.software-license-name {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--zapp-text-primary);
+}
+
+.software-license-version {
+  font-size: 18px;
+  color: var(--zapp-text-muted);
+}
+
+.info-panel .software-license-usage {
+  margin: 10px 0 16px;
+  font-size: 21px;
+  line-height: 1.4;
+  color: var(--zapp-text-secondary);
+}
+
+.software-license-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.software-project-button,
+.software-license-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 3px solid transparent;
+  border-radius: 9px;
+  background: var(--zapp-bg-elevated);
+  color: var(--zapp-text-primary);
+  font-size: 20px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.info-panel .software-project-button {
+  max-width: 75%;
+  color: var(--zapp-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.software-license-toggle {
+  font-weight: 600;
+}
+
+.software-license-toggle-icon {
+  color: var(--zapp-accent-pink);
+  font-size: 22px;
+}
+
+.software-license-details {
+  margin-top: 18px;
+}
+
+.software-license-details[hidden] {
+  display: none;
+}
+
+.software-license-text {
+  max-width: 100%;
+  padding: 20px;
+  border-radius: 10px;
+  background: var(--zapp-bg-primary);
+  color: var(--zapp-text-secondary);
+  font-family: monospace;
+  font-size: 18px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 h1 {
   font-size: 38px;
   margin-bottom: 30px;

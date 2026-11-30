@@ -1,6 +1,9 @@
 {
+  "dependencies": {
+    "marked": "^17.0.1"
+  },
   "scripts": {
-    "package": "ares-package . -o ./.build -e \".build\" -e \"node_modules\" -e \".git\" -e \"*.org\" ",
+  "package": "ares-package . -o ./.build -e \".build\" -e \"node_modules\" -e \".git\" -e \"org\" -e \"package.json\" -e \"package-lock.json\"",
     "install": "npm run package && node -e \"const fs=require('fs'),cp=require('child_process'),path=require('path'); const dir='.build'; const builds=fs.readdirSync(dir).filter(name=>name.endsWith('.ipk')).map(name=>({name:path.join(dir,name),mtime:fs.statSync(path.join(dir,name)).mtimeMs})).sort((a,b)=>b.mtime-a.mtime); if(!builds.length) throw new Error('No IPK build found in .build'); cp.execSync('ares-install --device lgtv \\\"'+builds[0].name+'\\\"',{stdio:'inherit'})\""
   }
 }

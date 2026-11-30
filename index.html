@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <title>Zapp webOS</title>
   <link rel="stylesheet" href="style.css">
+  <script src="marked.min.js"></script>
   <script src="hls.min.js"></script>
 </head>
 <body>
@@ -35,7 +36,26 @@
       
       <!-- Info Ansicht -->
       <section id="view-info" class="view">
-        <h1>Info</h1>
+        <div class="info-header-row">
+          <h1>Info</h1>
+          <div class="info-tabs" role="tablist" aria-label="Informationen">
+            <button id="info-tab-about" class="info-tab focusable active" role="tab" aria-selected="true" aria-controls="info-panel-about" data-info-tab="about">Über</button>
+            <button id="info-tab-software" class="info-tab focusable" role="tab" aria-selected="false" aria-controls="info-panel-software" data-info-tab="software">Software &amp; Lizenzen</button>
+          </div>
+        </div>
+
+        <div class="info-content">
+          <section id="info-panel-about" class="info-panel active" role="tabpanel" aria-labelledby="info-tab-about">
+            <div id="readme-content" class="readme-content" aria-live="polite">
+              Lade README…
+            </div>
+          </section>
+
+          <section id="info-panel-software" class="info-panel" role="tabpanel" aria-labelledby="info-tab-software">
+            <h2>Verwendete Software &amp; Lizenzen</h2>
+            <div id="software-license-list" class="software-license-list"></div>
+          </section>
+        </div>
       </section>
 
       <!-- Einstellungen Ansicht -->
@@ -129,6 +149,7 @@
     </div>
   </div>
   <script src="res/data/channels.js"></script>
+  <script src="res/data/license_infos.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

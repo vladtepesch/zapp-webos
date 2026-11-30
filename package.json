@@ -1,0 +1,5 @@
+{
+  "scripts": {
+    "package": "ares-package . -o ./.build -e \".build\" -e \"node_modules\" -e \".git\" -e \"*.org\" "
+  }
+}

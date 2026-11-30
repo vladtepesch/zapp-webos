@@ -1394,10 +1394,36 @@ function findNext2DElement(current, direction) {
     }
   }
 
+  let verticalGroupFallback = null;
+  let candidateItems = items;
+  if (
+    current.closest('#sidebar')
+    && (direction === 'ArrowUp' || direction === 'ArrowDown')
+  ) {
+    candidateItems = items.filter((el) => el.closest('#sidebar'));
+  }
+
+  const currentSettingsGroup = current.closest('#view-settings.active .settings-group');
+  if (currentSettingsGroup && (direction === 'ArrowUp' || direction === 'ArrowDown')) {
+    const groups = Array.from(document.querySelectorAll('#view-settings.active .settings-group'));
+    const groupIndex = groups.indexOf(currentSettingsGroup);
+    const nextGroupIndex = groupIndex + (direction === 'ArrowDown' ? 1 : -1);
+    const nextGroup = groups[nextGroupIndex];
+
+    if (nextGroup) {
+      const nextGroupItems = allVisible.filter((el) => nextGroup.contains(el));
+      verticalGroupFallback = direction === 'ArrowDown'
+        ? nextGroupItems[0]
+        : nextGroupItems[nextGroupItems.length - 1];
+    }
+
+    candidateItems = items.filter((el) => currentSettingsGroup.contains(el));
+  }
+
   let bestCandidate = null;
   let bestScore = Infinity;
 
-  items.forEach((el) => {
+  candidateItems.forEach((el) => {
     const rect = el.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
@@ -1426,6 +1452,10 @@ function findNext2DElement(current, direction) {
       bestCandidate = el;
     }
   });
+
+  if (!bestCandidate && verticalGroupFallback) {
+    return verticalGroupFallback;
+  }
 
   if (!bestCandidate && direction === 'ArrowLeft' && !current.closest('#sidebar')) {
     bestCandidate = document.querySelector('#sidebar .nav-btn.active') || document.querySelector('#sidebar .nav-btn');

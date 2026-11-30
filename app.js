@@ -9,6 +9,7 @@ const ZAPP_CHANNEL_URL_LIST = 'https://' + 'api.zapp.mediathekview.de/v1/channel
 const STORAGE_KEY_COLS = 'zapp_webos_columns';
 const STORAGE_KEY_ORDER = 'zapp_webos_channel_order';
 const STORAGE_KEY_HIDDEN = 'zapp_webos_hidden_channels';
+const STORAGE_KEY_QUALITY = 'zapp_webos_default_quality';
 const STORAGE_KEY_SUBTITLES = 'zapp_webos_subtitles_enabled';
 
 
@@ -49,6 +50,7 @@ const progressThumb = document.getElementById('progress-thumb');
 // Initialisierung
 document.addEventListener('DOMContentLoaded', () => {
   applySavedColumnSetting();
+  applySavedQualitySetting();
   loadChannels();
   setupNavigation();
   setupSettingsUI();
@@ -74,6 +76,20 @@ function applySavedColumnSetting() {
 
   document.querySelectorAll('.col-opt-btn').forEach((btn) => {
     btn.classList.toggle('active', parseInt(btn.dataset.cols, 10) === cols);
+  });
+}
+
+function getSavedQuality() {
+  const quality = localStorage.getItem(STORAGE_KEY_QUALITY);
+  return ['auto', '2160', '1080', '720', '480', '360'].includes(quality) ? quality : 'auto';
+}
+
+function applySavedQualitySetting() {
+  const quality = getSavedQuality();
+  document.querySelectorAll('.quality-opt-btn').forEach((btn) => {
+    const active = btn.dataset.quality === quality;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
   });
 }
 
@@ -346,13 +362,22 @@ function setupSettingsUI() {
     });
   });
 
+  document.querySelectorAll('.quality-opt-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      localStorage.setItem(STORAGE_KEY_QUALITY, btn.dataset.quality);
+      applySavedQualitySetting();
+    });
+  });
+
   const resetBtn = document.getElementById('reset-settings-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       localStorage.removeItem(STORAGE_KEY_COLS);
       localStorage.removeItem(STORAGE_KEY_ORDER);
       localStorage.removeItem(STORAGE_KEY_HIDDEN);
+      localStorage.removeItem(STORAGE_KEY_QUALITY);
       applySavedColumnSetting();
+      applySavedQualitySetting();
       renderChannelGrid();
       renderChannelOrderSettings();
       updateFocusables();
@@ -665,6 +690,44 @@ function getHighestQualityLevelIndex() {
   return highestIndex;
 }
 
+function getDefaultQualitySelection() {
+  const highestLevel = getHighestQualityLevelIndex();
+  if (highestLevel < 0) return { levelIndex: -1, selectionValue: -1 };
+
+  const preference = getSavedQuality();
+  if (preference === 'auto') {
+    return { levelIndex: highestLevel, selectionValue: -1 };
+  }
+
+  const maxHeight = Number(preference);
+  let selectedIndex = -1;
+  for (let i = 0; i < hls.levels.length; i++) {
+    const level = hls.levels[i];
+    const height = level.height || 0;
+    if (height > maxHeight) continue;
+
+    const selected = selectedIndex >= 0 ? hls.levels[selectedIndex] : null;
+    if (!selected || height > (selected.height || 0)
+      || (height === (selected.height || 0) && (level.bitrate || 0) > (selected.bitrate || 0))) {
+      selectedIndex = i;
+    }
+  }
+
+  if (selectedIndex < 0) {
+    selectedIndex = 0;
+    for (let i = 1; i < hls.levels.length; i++) {
+      const level = hls.levels[i];
+      const selected = hls.levels[selectedIndex];
+      if ((level.height || 0) < (selected.height || 0)
+        || ((level.height || 0) === (selected.height || 0) && (level.bitrate || 0) < (selected.bitrate || 0))) {
+        selectedIndex = i;
+      }
+    }
+  }
+
+  return { levelIndex: selectedIndex, selectionValue: selectedIndex };
+}
+
 function formatQualityLabel(level) {
   const resolution = level.height
     ? `${level.height}p`
@@ -749,8 +812,15 @@ function renderPlayerSettings() {
     qualityUnavailableMessage,
     (value) => {
       if (hls) {
-        selectedQualityLevel = Number(value);
-        hls.currentLevel = selectedQualityLevel;
+        const selection = Number(value);
+        if (selection === -1) {
+          const highestLevel = getHighestQualityLevelIndex();
+          selectedQualityLevel = -1;
+          if (highestLevel >= 0) hls.currentLevel = highestLevel;
+        } else {
+          selectedQualityLevel = selection;
+          hls.currentLevel = selection;
+        }
       }
     }
   );
@@ -955,10 +1025,10 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
       }
     });
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      const highestLevel = getHighestQualityLevelIndex();
-      if (highestLevel >= 0) {
-        selectedQualityLevel = highestLevel;
-        hls.currentLevel = highestLevel;
+      const defaultQuality = getDefaultQualitySelection();
+      if (defaultQuality.levelIndex >= 0) {
+        selectedQualityLevel = defaultQuality.selectionValue;
+        hls.currentLevel = defaultQuality.levelIndex;
       }
       applySubtitleState();
       refreshOpenPlayerSettings();

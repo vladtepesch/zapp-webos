@@ -100,7 +100,7 @@ function applySavedQualitySetting() {
 
 function getSavedFontScale() {
   const scale = parseFloat(localStorage.getItem(STORAGE_KEY_FONT_SCALE));
-  return [0.8, 0.9, 1, 1.1, 1.2, 1.3].includes(scale) ? scale : 1;
+  return [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.4, 1.5].includes(scale) ? scale : 1;
 }
 
 function applySavedFontScaleSetting() {

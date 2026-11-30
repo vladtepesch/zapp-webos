@@ -20,6 +20,7 @@ let channelEpgRefreshTimers = new Map();
 let hls = null;
 let hudTimeout = null;
 let epgRefreshTimer = null;
+let channelScrollAnimationFrame = null;
 let isCurrentStreamLive = false;
 let activeChannelId = null;
 let activeChannelName = '';
@@ -1318,6 +1319,66 @@ function focusFirstInView(view) {
   return true;
 }
 
+function shouldCenterChannelCard(current, next, direction) {
+  if (
+    !current.classList.contains('channel-card')
+    || !next.classList.contains('channel-card')
+    || !['ArrowUp', 'ArrowDown'].includes(direction)
+  ) {
+    return false;
+  }
+
+  const content = document.getElementById('content');
+  const contentRect = content.getBoundingClientRect();
+  const centerY = contentRect.top + content.clientTop + content.clientHeight / 2;
+  const nextRect = next.getBoundingClientRect();
+  const nextCenterY = nextRect.top + nextRect.height / 2;
+  return direction === 'ArrowDown' ? nextCenterY >= centerY : nextCenterY <= centerY;
+}
+
+function centerChannelCard(card) {
+  const content = document.getElementById('content');
+  const contentRect = content.getBoundingClientRect();
+  const centerY = contentRect.top + content.clientTop + content.clientHeight / 2;
+  const cardRect = card.getBoundingClientRect();
+  const cardCenterY = cardRect.top + cardRect.height / 2;
+  const startScrollTop = content.scrollTop;
+  const targetScrollTop = Math.max(
+    0,
+    Math.min(
+      content.scrollHeight - content.clientHeight,
+      startScrollTop + cardCenterY - centerY
+    )
+  );
+
+  if (channelScrollAnimationFrame !== null) {
+    cancelAnimationFrame(channelScrollAnimationFrame);
+    channelScrollAnimationFrame = null;
+  }
+
+  if (document.hidden || targetScrollTop === startScrollTop) {
+    content.scrollTop = targetScrollTop;
+    return;
+  }
+
+  const duration = 250;
+  let startTime = null;
+  const animate = (time) => {
+    if (startTime === null) startTime = time;
+    const progress = Math.min(1, (time - startTime) / duration);
+    const easedProgress = 1 - (1 - progress) ** 2;
+    content.scrollTop = startScrollTop + (targetScrollTop - startScrollTop) * easedProgress;
+
+    if (progress < 1) {
+      channelScrollAnimationFrame = requestAnimationFrame(animate);
+    } else {
+      channelScrollAnimationFrame = null;
+    }
+  };
+
+  channelScrollAnimationFrame = requestAnimationFrame(animate);
+}
+
 function updateFocusables() {
   const items = getVisibleFocusables();
   if (items.length > 0 && !items.includes(document.activeElement)) {
@@ -1641,8 +1702,13 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const nextEl = findNext2DElement(document.activeElement, e.key);
     if (nextEl) {
+      const shouldCenterCard = shouldCenterChannelCard(document.activeElement, nextEl, e.key);
       nextEl.focus();
-      nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (shouldCenterCard) {
+        centerChannelCard(nextEl);
+      } else {
+        nextEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     } else if (
       ['ArrowUp', 'ArrowDown'].includes(e.key)
       && document.getElementById('content').contains(document.activeElement)

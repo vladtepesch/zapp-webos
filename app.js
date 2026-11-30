@@ -181,26 +181,7 @@ function renderChannelGrid() {
 
     const leftCol = document.createElement('div');
     leftCol.className = 'channel-left';
-
-    const logoBox = document.createElement('div');
-    logoBox.className = 'channel-logo-box';
-
-    const baseId = channel.id.split('_')[0];
-    const primaryLogo = `res/logos/${channel.logo_name}.svg`;
-    const fallbackLogo = `res/logos/channel_logo_${baseId}.svg`;
-
-    const img = document.createElement('img');
-    img.className = 'channel-logo-img';
-    img.src = primaryLogo;
-    img.alt = channel.name;
-    img.onerror = () => {
-      if (img.src.endsWith(primaryLogo) && fallbackLogo !== primaryLogo) {
-        img.src = fallbackLogo;
-      } else {
-        logoBox.innerHTML = `<span class="channel-logo-badge" style="background:${accentColor}">${channel.name}</span>`;
-      }
-    };
-    logoBox.appendChild(img);
+    const logoBox = createChannelLogo(channel, accentColor);
 
     const nameEl = document.createElement('div');
     nameEl.className = 'channel-name';
@@ -227,6 +208,34 @@ function renderChannelGrid() {
   });
 
   updateFocusables();
+}
+
+function createChannelLogo(channel, accentColor = channel.color || '#303f9f') {
+  const logoBox = document.createElement('div');
+  logoBox.className = 'channel-logo-box';
+
+  const baseId = channel.id.split('_')[0];
+  const primaryLogo = `res/logos/${channel.logo_name}.svg`;
+  const fallbackLogo = `res/logos/channel_logo_${baseId}.svg`;
+  const img = document.createElement('img');
+  img.className = 'channel-logo-img';
+  img.src = primaryLogo;
+  img.alt = channel.name;
+  img.onerror = () => {
+    if (img.src.endsWith(primaryLogo) && fallbackLogo !== primaryLogo) {
+      img.src = fallbackLogo;
+      return;
+    }
+
+    const badge = document.createElement('span');
+    badge.className = 'channel-logo-badge';
+    badge.style.background = accentColor;
+    badge.textContent = channel.name;
+    logoBox.innerHTML = '';
+    logoBox.appendChild(badge);
+  };
+  logoBox.appendChild(img);
+  return logoBox;
 }
 
 async function fetchChannelEpg(channelId, targetContainer = null) {
@@ -363,10 +372,25 @@ function renderChannelOrderSettings(focusSelector = null) {
     const isHidden = hiddenSet.has(channel.id);
     const row = document.createElement('div');
     row.className = `order-row${isHidden ? ' is-hidden' : ''}`;
+    row.style.borderLeft = `10px solid ${channel.color || '#303f9f'}`;
 
     const info = document.createElement('div');
     info.className = 'order-row-info';
-    info.innerHTML = `<span class="order-row-index">${idx + 1}.</span><span>${channel.name}</span>`;
+
+    const indexEl = document.createElement('span');
+    indexEl.className = 'order-row-index';
+    indexEl.textContent = `${idx + 1}.`;
+
+    const logo = createChannelLogo(channel);
+    logo.classList.add('order-row-logo-box');
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'order-row-channel-name';
+    nameEl.textContent = channel.name;
+
+    info.appendChild(indexEl);
+    info.appendChild(logo);
+    info.appendChild(nameEl);
 
     const actions = document.createElement('div');
     actions.className = 'order-row-actions';

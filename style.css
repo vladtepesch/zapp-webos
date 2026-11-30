@@ -341,6 +341,7 @@ h2 {
 
 .order-row {
   background-color: var(--zapp-bg-elevated);
+  border-left: 10px solid transparent;
   border-radius: 12px;
   padding: 14px 22px;
   display: flex;
@@ -354,11 +355,31 @@ h2 {
 }
 
 .order-row-info {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   font-size: 24px;
   font-weight: 600;
+}
+
+.order-row-logo-box {
+  flex-shrink: 0;
+  width: 150px;
+  height: 50px;
+}
+
+.order-row-logo-box .channel-logo-img {
+  max-width: 140px;
+  max-height: 46px;
+}
+
+.order-row-channel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .order-row-index {

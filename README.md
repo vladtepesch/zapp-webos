@@ -1,4 +1,4 @@
-![ZAPP for WebOs](org/banner.png)
+![ZAPP for WebOs](res/readme/banner.png)
 
 
 ## Über
@@ -21,10 +21,10 @@ Features:
 
 Achtung: Wenn du die App außerhalb Deutschlands benutzt, können manche Sender – wie zum Beispiel ZDF – geblockt sein.
 
-![screenshot channel list](org/Screenshot_channellist.png)
+![screenshot channel list](res/readme/Screenshot_channellist.png)
 
-![screenshot player](org/Screenshot_player.png)
+![screenshot player](res/readme/Screenshot_player.png)
 
-![screenshot player menu](org/Screenshot_playback_streams.png)
+![screenshot player menu](res/readme/Screenshot_playback_streams.png)
 
-![screenshot settings](org/Screenshot_settings.png)
+![screenshot settings](res/readme/Screenshot_settings.png)

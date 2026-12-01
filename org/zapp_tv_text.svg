@@ -22,9 +22,9 @@
      inkscape:pageopacity="0.0"
      inkscape:pagecheckerboard="true"
      inkscape:deskcolor="#d1d1d1"
-     inkscape:zoom="3.0543085"
-     inkscape:cx="109.02632"
-     inkscape:cy="88.563419"
+     inkscape:zoom="2.1597223"
+     inkscape:cx="67.832796"
+     inkscape:cy="64.128616"
      inkscape:window-width="1771"
      inkscape:window-height="1177"
      inkscape:window-x="2061"
@@ -45,34 +45,34 @@
      id="layer1"
      inkscape:label="util"
      style="display:inline">
-    <rect
-       style="display:inline;fill:#282828;fill-opacity:1;stroke:none;stroke-width:8.7629;stroke-linecap:round;stroke-opacity:1;paint-order:fill markers stroke"
-       id="rect2"
-       width="401.13339"
-       height="283.26712"
-       x="-32.498112"
-       y="-59.175671" />
     <text
        xml:space="preserve"
-       style="font-size:19.7531px;line-height:1.25;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;stroke-width:1.48148"
-       x="176.07187"
-       y="202.74942"
+       style="font-size:19.7531px;line-height:1.25;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;display:inline;stroke-width:1.48148"
+       x="174.69995"
+       y="189.03023"
        id="text3"><tspan
          sodipodi:role="line"
          id="tspan3"
          style="font-size:19.7531px;stroke-width:1.48148"
-         x="176.07187"
-         y="202.74942">convert text to path </tspan><tspan
+         x="174.69995"
+         y="189.03023">convert text to path </tspan><tspan
          sodipodi:role="line"
          style="font-size:19.7531px;stroke-width:1.48148"
-         x="176.07187"
-         y="227.4408"
+         x="174.69995"
+         y="213.7216"
          id="tspan4">before exporting </tspan><tspan
          sodipodi:role="line"
          style="font-size:19.7531px;stroke-width:1.48148"
-         x="176.07187"
-         y="252.13217"
+         x="174.69995"
+         y="238.41298"
          id="tspan5">(and undo before saving)</tspan></text>
+    <rect
+       style="display:inline;fill:#282828;fill-opacity:1;stroke:none;stroke-width:8.7629;stroke-linecap:round;stroke-opacity:1;paint-order:fill markers stroke"
+       id="rect2"
+       width="398.21924"
+       height="185.17493"
+       x="-32.498112"
+       y="-12.530441" />
     <path
        style="display:inline;fill:none;stroke:#000000;stroke-width:1.48148px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1"
        d="M 20.821052,58.878418 336.5863,24.440076 v 0"
@@ -118,11 +118,24 @@
      sodipodi:nodetypes="csssccsssc" />
   <text
      xml:space="preserve"
+     style="font-size:25.679px;line-height:1.25;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;display:inline;fill:#ffffff;stroke-width:1.48148"
+     x="258.13507"
+     y="158.40927"
+     id="text1"
+     inkscape:label="text1_webos"><tspan
+       sodipodi:role="line"
+       id="tspan1"
+       style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:25.679px;font-family:'Sans Serif Collection';-inkscape-font-specification:'Sans Serif Collection';fill:#ffffff;stroke-width:1.48148"
+       x="258.13507"
+       y="158.40927">für WebOS</tspan></text>
+  <text
+     xml:space="preserve"
      style="font-size:71.1111px;line-height:1.15;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;stroke-width:1.48148"
      x="211.71864"
      y="111.58469"
      id="text2"
-     transform="matrix(0.97280392,-0.11908897,0.2864997,0.99288359,0,0)"><tspan
+     transform="matrix(0.97280392,-0.11908897,0.2864997,0.99288359,0,0)"
+     inkscape:label="text2_zapp"><tspan
        sodipodi:role="line"
        id="tspan2"
        style="font-style:normal;font-variant:normal;font-weight:bold;font-stretch:normal;font-size:71.1111px;line-height:1.15;font-family:Alef;-inkscape-font-specification:'Alef Bold';letter-spacing:0px;fill:#ffffff;fill-opacity:1;stroke:none;stroke-width:1.48148;stroke-opacity:1"

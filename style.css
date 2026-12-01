@@ -909,6 +909,52 @@ h2 {
   object-fit: contain;
 }
 
+.player-playback-indicator {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+  pointer-events: none;
+}
+
+.player-playback-indicator.visible {
+  opacity: .66;
+  visibility: visible;
+}
+
+.player-playback-indicator.loading::after {
+  position: absolute;
+  inset: -16px;
+  border: 5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-right-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: player-playback-spin 0.9s linear infinite;
+}
+
+.player-playback-symbol {
+  width: 112px;
+  height: 112px;
+  display: block;
+  filter: brightness(0) invert(1);
+}
+
+@keyframes player-playback-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 #player-hud {
   position: absolute;
   bottom: 0;

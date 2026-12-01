@@ -1,0 +1,7 @@
+<svg id="a" version="1.1" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<path d="m12 2c-5.52 0-10 4.48-10 10s4.48 10 10 10 10-4.48 10-10-4.48-10-10-10zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" fill="@android:color/white"/>
+<g transform="translate(-.67241)" stroke-linecap="round" stroke-width="5.915">
+<rect x="9.3104" y="7.3615" width="1.9906" height="9.277" style="paint-order:fill markers stroke"/>
+<rect x="14.044" y="7.3615" width="1.9906" height="9.277" style="paint-order:fill markers stroke"/>
+</g>
+</svg>

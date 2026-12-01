@@ -1,5 +1,64 @@
 // 3. Video-Player, Untertitel & Positionsbalken
 let activePlaybackProgressCallback = null;
+let playbackIndicatorTimeout = null;
+let playbackIsLoading = false;
+
+const playbackIndicator = document.getElementById('player-playback-indicator');
+const playbackSymbol = document.getElementById('player-playback-symbol');
+
+function updatePlaybackIndicator(isPlaying, loading, persistent = false) {
+  clearTimeout(playbackIndicatorTimeout);
+  playbackIsLoading = loading;
+  playbackSymbol.src = isPlaying ? 'res/play.svg' : 'res/pause.svg';
+  playbackIndicator.classList.toggle('loading', loading);
+  playbackIndicator.classList.add('visible');
+
+  if (!loading && !persistent) {
+    playbackIndicatorTimeout = setTimeout(() => {
+      if (!playbackIsLoading && !video.paused) {
+        playbackIndicator.classList.remove('visible');
+      }
+    }, 1000);
+  }
+}
+
+function hidePlaybackIndicator() {
+  clearTimeout(playbackIndicatorTimeout);
+  playbackIsLoading = false;
+  playbackIndicator.classList.remove('visible', 'loading');
+}
+
+function setupPlaybackIndicator() {
+  const updateLoadingState = () => {
+    if (playerOverlay.classList.contains('hidden')) return;
+    updatePlaybackIndicator(!video.paused, true, true);
+  };
+
+  video.addEventListener('loadstart', updateLoadingState);
+  video.addEventListener('waiting', updateLoadingState);
+  video.addEventListener('stalled', updateLoadingState);
+  video.addEventListener('play', () => {
+    if (!playerOverlay.classList.contains('hidden') && !video.paused) {
+      updatePlaybackIndicator(true, playbackIsLoading, playbackIsLoading);
+    }
+  });
+  video.addEventListener('playing', () => {
+    if (!playerOverlay.classList.contains('hidden') && !video.paused) {
+      updatePlaybackIndicator(true, false);
+    }
+  });
+  video.addEventListener('canplay', () => {
+    if (playbackIsLoading && !playerOverlay.classList.contains('hidden')) {
+      updatePlaybackIndicator(!video.paused, false, video.paused);
+    }
+  });
+  video.addEventListener('pause', () => {
+    if (!playerOverlay.classList.contains('hidden') && video.paused) {
+      updatePlaybackIndicator(false, false, true);
+    }
+  });
+  video.addEventListener('error', hidePlaybackIndicator);
+}
 
 function formatTime(totalSeconds) {
   const sec = Math.max(0, Math.floor(Math.abs(totalSeconds)));
@@ -105,6 +164,7 @@ function updateTimelineUI() {
 }
 
 function setupPlayerTimeline() {
+  setupPlaybackIndicator();
   video.addEventListener('timeupdate', () => {
     updateTimelineUI();
     reportPlaybackProgress();
@@ -583,6 +643,7 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
   subtitleBtn.classList.toggle('active', subtitlesEnabled);
 
   playerOverlay.classList.remove('hidden');
+  updatePlaybackIndicator(false, true, true);
   updateTimelineUI();
   showHud();
 
@@ -666,6 +727,7 @@ function stopStream() {
   reportPlaybackProgress(true);
   activePlaybackProgressCallback = null;
   video.pause();
+  hidePlaybackIndicator();
   video.querySelectorAll('track').forEach((t) => t.remove());
   if (activeSubtitleObjectUrl) {
     URL.revokeObjectURL(activeSubtitleObjectUrl);

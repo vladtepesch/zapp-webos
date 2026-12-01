@@ -303,9 +303,15 @@ document.addEventListener('keydown', (e) => {
       const activeView = document.querySelector('#content .view.active');
       if (activeView && activeView.contains(document.activeElement)) {
         e.preventDefault();
+        const activeTab = activeView.querySelector('[role="tablist"] [aria-selected="true"]');
         const tab = activeView.id.slice('view-'.length);
         const navButton = document.querySelector(`#sidebar .nav-btn[data-tab="${tab}"]`);
-        if (navButton) navButton.focus();
+        if (activeTab && document.activeElement !== activeTab) {
+          activeTab.focus();
+          activeTab.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        } else if (navButton) {
+          navButton.focus();
+        }
       }
     }
     return;

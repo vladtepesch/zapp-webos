@@ -29,6 +29,8 @@ let seekHoldStartTime = null;
 let selectedSubtitleTrack = 0;
 let selectedQualityLevel = null;
 let playerSettingsUserNavigated = false;
+let subtitleLoadId = 0;
+let activeSubtitleObjectUrl = null;
 let subtitlesEnabled = localStorage.getItem(STORAGE_KEY_SUBTITLES) === 'true';
 
 // DOM-Elemente
@@ -982,6 +984,128 @@ function applySubtitleState() {
   }
 }
 
+function parseTtmlTime(value) {
+  const timestamp = value.trim();
+  const clockMatch = timestamp.match(/^(\d+):(\d{2}):(\d{2})(?:\.(\d+))?$/);
+  if (clockMatch) {
+    const fraction = clockMatch[4] ? Number(`0.${clockMatch[4]}`) : 0;
+    return Number(clockMatch[1]) * 3600
+      + Number(clockMatch[2]) * 60
+      + Number(clockMatch[3])
+      + fraction;
+  }
+
+  const offsetMatch = timestamp.match(/^(\d+(?:\.\d+)?)(ms|h|m|s)$/);
+  if (!offsetMatch) return null;
+
+  const valueInUnits = Number(offsetMatch[1]);
+  const unitMultipliers = { ms: 0.001, s: 1, m: 60, h: 3600 };
+  return valueInUnits * unitMultipliers[offsetMatch[2]];
+}
+
+function formatVttTimestamp(seconds) {
+  const totalMilliseconds = Math.round(seconds * 1000);
+  const hours = Math.floor(totalMilliseconds / 3600000);
+  const minutes = Math.floor((totalMilliseconds % 3600000) / 60000);
+  const remainingMilliseconds = totalMilliseconds % 60000;
+  const wholeSeconds = Math.floor(remainingMilliseconds / 1000);
+  const milliseconds = remainingMilliseconds % 1000;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(wholeSeconds).padStart(2, '0')}.${String(milliseconds).padStart(3, '0')}`;
+}
+
+function getTtmlParagraphText(paragraph) {
+  function collectText(node) {
+    if (node.nodeType === Node.TEXT_NODE) return node.nodeValue;
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    if (node.localName === 'br') return '\n';
+    return Array.from(node.childNodes).map(collectText).join('');
+  }
+
+  return collectText(paragraph)
+    .replace(/<br\s*\/?\s*>/gi, '\n')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/\n{2,}/g, '\n')
+    .trim()
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function convertTtmlToVtt(ttml) {
+  const ttmlDocument = new DOMParser().parseFromString(ttml, 'application/xml');
+  if (ttmlDocument.querySelector('parsererror')) {
+    throw new Error('Die TTML-Untertiteldatei enthält ungültiges XML.');
+  }
+
+  const cues = Array.from(ttmlDocument.getElementsByTagNameNS('*', 'p'))
+    .map((paragraph) => {
+      const begin = parseTtmlTime(paragraph.getAttribute('begin') || '');
+      const endValue = paragraph.getAttribute('end');
+      const durationValue = paragraph.getAttribute('dur');
+      const duration = durationValue ? parseTtmlTime(durationValue) : null;
+      const end = endValue
+        ? parseTtmlTime(endValue)
+        : duration !== null && begin !== null
+          ? begin + duration
+          : null;
+      const text = getTtmlParagraphText(paragraph);
+
+      if (begin === null || end === null || end <= begin || !text) return null;
+      return `${formatVttTimestamp(begin)} --> ${formatVttTimestamp(end)} line:90% position:50% align:center\n${text}`;
+    })
+    .filter(Boolean);
+
+  if (cues.length === 0) {
+    throw new Error('Die TTML-Untertiteldatei enthält keine verwendbaren Cues.');
+  }
+  return `WEBVTT\n\n${cues.join('\n\n')}\n`;
+}
+
+async function loadExternalSubtitle(url, requestId) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const content = await response.text();
+    const trimmedContent = content.trimStart();
+    const isWebVtt = /^WEBVTT(?:\s|$)/.test(trimmedContent);
+    const isTtml = /(?:ttml|xml)/i.test(response.headers.get('content-type') || '')
+      || /<(?:[\w.-]+:)?tt(?:\s|>)/i.test(trimmedContent);
+    if (!isWebVtt && !isTtml) {
+      throw new Error('Das Untertitelformat wird nicht unterstützt.');
+    }
+
+    const vtt = isTtml ? convertTtmlToVtt(content) : content;
+    if (requestId !== subtitleLoadId) return;
+
+    activeSubtitleObjectUrl = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
+    const track = document.createElement('track');
+    track.kind = 'subtitles';
+    track.label = 'Deutsch';
+    track.srclang = 'de';
+    track.src = activeSubtitleObjectUrl;
+    track.addEventListener('load', () => {
+      applySubtitleState();
+      refreshOpenPlayerSettings();
+    }, { once: true });
+    track.addEventListener('error', () => {
+      console.error(new Error('Die konvertierten externen Untertitel konnten nicht geladen werden.'));
+      applySubtitleState();
+      refreshOpenPlayerSettings();
+    }, { once: true });
+    video.appendChild(track);
+    track.track.mode = subtitlesEnabled ? 'showing' : 'hidden';
+  } catch (error) {
+    if (requestId !== subtitleLoadId) return;
+    console.error(new Error(`Externe Untertitel konnten nicht geladen werden: ${url}`), error);
+    applySubtitleState();
+    refreshOpenPlayerSettings();
+  }
+}
+
 async function updatePlayerEpg(channelId) {
   if (!channelId || activeChannelId !== channelId) return;
   const show = await fetchChannelEpg(channelId);
@@ -1006,6 +1130,7 @@ async function updatePlayerEpg(channelId) {
 }
 
 function playStream(url, title, isLive = false, channelId = null, externalSubtitleUrl = null) {
+  const requestId = ++subtitleLoadId;
   isCurrentStreamLive = isLive;
   activeChannelId = channelId;
   activeChannelName = title;
@@ -1033,14 +1158,13 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
 
   // Alte externe Track-Elemente entfernen
   video.querySelectorAll('track').forEach((t) => t.remove());
+  if (activeSubtitleObjectUrl) {
+    URL.revokeObjectURL(activeSubtitleObjectUrl);
+    activeSubtitleObjectUrl = null;
+  }
 
   if (externalSubtitleUrl) {
-    const track = document.createElement('track');
-    track.kind = 'subtitles';
-    track.label = 'Deutsch';
-    track.srclang = 'de';
-    track.src = externalSubtitleUrl;
-    video.appendChild(track);
+    loadExternalSubtitle(externalSubtitleUrl, requestId);
   }
 
   if (url.includes('.m3u8') && Hls.isSupported()) {
@@ -1088,9 +1212,15 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
 
 function stopStream() {
   clearTimeout(epgRefreshTimer);
+  subtitleLoadId++;
   activeChannelId = null;
   playerSettingsOverlay.classList.add('hidden');
   video.pause();
+  video.querySelectorAll('track').forEach((t) => t.remove());
+  if (activeSubtitleObjectUrl) {
+    URL.revokeObjectURL(activeSubtitleObjectUrl);
+    activeSubtitleObjectUrl = null;
+  }
   video.removeAttribute('src');
   video.load();
   if (hls) {

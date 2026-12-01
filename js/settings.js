@@ -108,19 +108,35 @@ function setupSettingsUI() {
   const resetBtn = document.getElementById('reset-settings-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      localStorage.removeItem(STORAGE_KEY_COLS);
-      localStorage.removeItem(STORAGE_KEY_ORDER);
-      localStorage.removeItem(STORAGE_KEY_HIDDEN);
-      localStorage.removeItem(STORAGE_KEY_QUALITY);
-      localStorage.removeItem(STORAGE_KEY_FONT_SCALE);
-      applySavedColumnSetting();
-      applySavedQualitySetting();
-      applySavedFontScaleSetting();
-      renderChannelGrid();
-      renderChannelOrderSettings();
-      updateFocusables();
+      openResetSettingsDialog();
     });
-  }
+  } 
+
+  document.getElementById('reset-settings-cancel').addEventListener('click', closeResetSettingsDialog);
+  document.getElementById('reset-settings-confirm').addEventListener('click', () => {
+    localStorage.removeItem(STORAGE_KEY_COLS);
+    localStorage.removeItem(STORAGE_KEY_ORDER);
+    localStorage.removeItem(STORAGE_KEY_HIDDEN);
+    localStorage.removeItem(STORAGE_KEY_QUALITY);
+    localStorage.removeItem(STORAGE_KEY_FONT_SCALE);
+    applySavedColumnSetting();
+    applySavedQualitySetting();
+    applySavedFontScaleSetting();
+    renderChannelGrid();
+    renderChannelOrderSettings();
+    closeResetSettingsDialog();
+    updateFocusables();
+  });
+}
+
+function openResetSettingsDialog() {
+  document.getElementById('reset-settings-dialog').classList.remove('hidden');
+  document.getElementById('reset-settings-cancel').focus();
+}
+
+function closeResetSettingsDialog() {
+  document.getElementById('reset-settings-dialog').classList.add('hidden');
+  document.getElementById('reset-settings-btn').focus();
 }
 
 function renderChannelOrderSettings(focusSelector = null) {

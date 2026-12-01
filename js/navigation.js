@@ -287,6 +287,26 @@ document.addEventListener('keyup', (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
+  const resetSettingsDialog = document.getElementById('reset-settings-dialog');
+  if (resetSettingsDialog && !resetSettingsDialog.classList.contains('hidden')) {
+    if (e.keyCode === 461 || e.key === 'Escape' || e.key === 'Backspace') {
+      e.preventDefault();
+      closeResetSettingsDialog();
+    } else if (['ArrowLeft', 'ArrowRight'].includes(e.key)) {
+      e.preventDefault();
+      const buttons = Array.from(resetSettingsDialog.querySelectorAll('.focusable'));
+      const currentIndex = buttons.indexOf(document.activeElement);
+      const direction = e.key === 'ArrowRight' ? 1 : -1;
+      buttons[(currentIndex + direction + buttons.length) % buttons.length].focus();
+    } else if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      document.activeElement.click();
+    } else {
+      e.preventDefault();
+    }
+    return;
+  }
+
   // LG webOS Zurück-Taste (461) oder Escape/Backspace
   if (e.keyCode === 461 || e.key === 'Escape' || (e.key === 'Backspace' && document.activeElement.tagName !== 'INPUT')) {
     if (!playerOverlay.classList.contains('hidden')) {

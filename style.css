@@ -1028,6 +1028,58 @@ h2 {
   margin-bottom: 30px;
 }
 
+.reset-settings-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  background: rgba(0, 0, 0, 0.8);
+}
+
+.reset-settings-overlay.hidden {
+  display: none;
+}
+
+.reset-settings-panel {
+  width: 700px;
+  padding: 42px;
+  border: 2px solid var(--zapp-border-subtle);
+  border-radius: 18px;
+  background: var(--zapp-bg-surface);
+}
+
+.reset-settings-panel h2 {
+  margin-bottom: 20px;
+  font-size: 34px;
+}
+
+.reset-settings-panel p {
+  color: var(--zapp-text-secondary);
+  font-size: 26px;
+  line-height: 1.4;
+}
+
+.reset-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  margin-top: 36px;
+}
+
+.reset-settings-actions button {
+  padding: 14px 24px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background: var(--zapp-bg-elevated);
+  color: var(--zapp-text-primary);
+  font-size: 24px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .player-settings-header h2 {
   margin: 0;
   font-size: 32px;

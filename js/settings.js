@@ -102,6 +102,9 @@ function setupSettingsUI() {
     });
   });
 
+  document.getElementById('clear-mediathek-history-settings-btn')
+    .addEventListener('click', clearMediathekHistory);
+
   const resetBtn = document.getElementById('reset-settings-btn');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {

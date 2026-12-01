@@ -42,6 +42,7 @@
         </section>
         <section id="mediathek-panel-history" class="mediathek-panel" role="tabpanel" aria-labelledby="mediathek-tab-history" hidden>
           <div id="mediathek-history" class="list"></div>
+          <button id="clear-mediathek-history-btn" class="order-btn focusable history-clear-button">Verlauf löschen</button>
         </section>
       </section>
       
@@ -110,8 +111,13 @@
         </div>
 
         <div class="settings-group">
+          <h2>Mediathek</h2>
+          <button id="clear-mediathek-history-settings-btn" class="order-btn focusable">Mediathek-Verlauf löschen</button>
+        </div>
+
+        <div class="settings-group">
           <div class="settings-header-row">
-            <h2>Senderreihenfolge &amp; Sichtbarkeit</h2>
+            <h2>Live-TV Senderreihenfolge &amp; Sichtbarkeit</h2>
             <button id="reset-settings-btn" class="order-btn focusable">Standard wiederherstellen</button>
           </div>
           <div id="channel-order-list" class="channel-order-list"></div>

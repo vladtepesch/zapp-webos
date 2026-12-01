@@ -634,6 +634,10 @@ h2 {
   cursor: pointer;
 }
 
+.history-clear-button {
+  margin-top: 16px;
+}
+
 .history-item-main {
   flex: 1;
   min-width: 0;

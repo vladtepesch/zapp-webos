@@ -107,6 +107,12 @@ function renderMediathekHistory() {
   });
 }
 
+function clearMediathekHistory() {
+  localStorage.removeItem(MEDIATHEK_HISTORY_KEY);
+  renderMediathekHistory();
+  updateFocusables();
+}
+
 function switchMediathekTab(tabName) {
   const isHistory = tabName === 'history';
   document.querySelectorAll('.mediathek-tab').forEach((tab) => {
@@ -247,6 +253,8 @@ function setupMediathekSearch() {
   document.querySelectorAll('.mediathek-tab').forEach((tab) => {
     tab.addEventListener('click', () => switchMediathekTab(tab.dataset.mediathekTab));
   });
+  document.getElementById('clear-mediathek-history-btn')
+    .addEventListener('click', clearMediathekHistory);
   renderMediathekHistory();
   btn.addEventListener('click', performSearch);
   input.addEventListener('keydown', (event) => {

@@ -696,12 +696,13 @@ h2 {
   margin-bottom: 0;
 }
 
-.column-options {
+.settings-group-options{
   display: flex;
+  flex-wrap: wrap;
   gap: 18px;
 }
 
-.col-opt-btn {
+.opt-btn {
   background-color: var(--zapp-bg-elevated);
   border: 4px solid transparent;
   color: var(--zapp-text-secondary);
@@ -777,40 +778,6 @@ h2 {
   gap: 12px;
 }
 
-.default-quality-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.quality-opt-btn {
-  background-color: var(--zapp-bg-elevated);
-  border: 4px solid transparent;
-  color: var(--zapp-text-secondary);
-  font-size: 22px;
-  font-weight: 600;
-  padding: 16px 24px;
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.font-scale-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
-.font-scale-opt-btn {
-  background-color: var(--zapp-bg-elevated);
-  border: 4px solid transparent;
-  color: var(--zapp-text-secondary);
-  font-size: 22px;
-  font-weight: 600;
-  padding: 16px 24px;
-  border-radius: 12px;
-  cursor: pointer;
-}
-
 .font-scale-opt-btn.active {
   background-color: var(--zapp-accent-pink-dark);
   color: var(--zapp-text-primary);
@@ -821,10 +788,14 @@ h2 {
   color: var(--zapp-text-primary);
 }
 
+.reset-order-btn {
+  padding: 12px 22px;
+}
+
 .order-btn {
   background-color: var(--zapp-bg-surface);
   border: 4px solid transparent;
-  color: var(--zapp-text-primary);
+  color: var(--zapp-text-secondary);
   font-size: 21px;
   font-weight: 600;
   padding: 12px 22px;

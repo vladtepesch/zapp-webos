@@ -1,4 +1,6 @@
 // 3. Video-Player, Untertitel & Positionsbalken
+let activePlaybackProgressCallback = null;
+
 function formatTime(totalSeconds) {
   const sec = Math.max(0, Math.floor(Math.abs(totalSeconds)));
   const hours = Math.floor(sec / 3600);
@@ -9,6 +11,12 @@ function formatTime(totalSeconds) {
   return hours > 0
     ? `${hours}:${pad(minutes)}:${pad(seconds)}`
     : `${pad(minutes)}:${pad(seconds)}`;
+}
+
+function reportPlaybackProgress(force = false, finished = false) {
+  if (activePlaybackProgressCallback) {
+    activePlaybackProgressCallback(video.currentTime, video.duration, force, finished);
+  }
 }
 
 function updateTimelineUI() {
@@ -97,9 +105,18 @@ function updateTimelineUI() {
 }
 
 function setupPlayerTimeline() {
-  video.addEventListener('timeupdate', updateTimelineUI);
+  video.addEventListener('timeupdate', () => {
+    updateTimelineUI();
+    reportPlaybackProgress();
+  });
   video.addEventListener('progress', updateTimelineUI);
   video.addEventListener('seeking', updateTimelineUI);
+  video.addEventListener('seeked', () => reportPlaybackProgress(true));
+  video.addEventListener('pause', () => reportPlaybackProgress(true));
+  video.addEventListener('ended', () => {
+    reportPlaybackProgress(true, true);
+    activePlaybackProgressCallback = null;
+  });
 }
 
 function setupPlayerSettings() {
@@ -548,8 +565,11 @@ async function updatePlayerEpg(channelId) {
   }
 }
 
-function playStream(url, title, isLive = false, channelId = null, externalSubtitleUrl = null) {
+function playStream(url, title, isLive = false, channelId = null, externalSubtitleUrl = null, playbackOptions = null) {
+  reportPlaybackProgress(true);
+  activePlaybackProgressCallback = null;
   const requestId = ++subtitleLoadId;
+  const resumeAt = playbackOptions ? Math.max(0, Number(playbackOptions.resumeAt) || 0) : 0;
   isCurrentStreamLive = isLive;
   activeChannelId = channelId;
   activeChannelName = title;
@@ -586,6 +606,19 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
     loadExternalSubtitle(externalSubtitleUrl, requestId);
   }
 
+  video.addEventListener('loadedmetadata', () => {
+    if (resumeAt > 0 && Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = Math.min(resumeAt, Math.max(0, video.duration - 1));
+    }
+    activePlaybackProgressCallback = playbackOptions
+      && typeof playbackOptions.onProgress === 'function'
+      ? playbackOptions.onProgress
+      : null;
+    applySubtitleState();
+    refreshOpenPlayerSettings();
+    reportPlaybackProgress(true);
+  }, { once: true });
+
   if (url.includes('.m3u8') && Hls.isSupported()) {
     hls = new Hls({
       liveSyncDurationCount: 3,
@@ -617,10 +650,6 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
     });
   } else {
     video.src = url;
-    video.addEventListener('loadedmetadata', () => {
-      applySubtitleState();
-      refreshOpenPlayerSettings();
-    }, { once: true });
     video.play();
   }
 
@@ -634,6 +663,8 @@ function stopStream() {
   subtitleLoadId++;
   activeChannelId = null;
   playerSettingsOverlay.classList.add('hidden');
+  reportPlaybackProgress(true);
+  activePlaybackProgressCallback = null;
   video.pause();
   video.querySelectorAll('track').forEach((t) => t.remove());
   if (activeSubtitleObjectUrl) {

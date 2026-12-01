@@ -26,12 +26,23 @@
 
       <!-- Mediathek Ansicht -->
       <section id="view-mediathek" class="view">
-        <h1>Mediathek Suche</h1>
-        <div class="search-bar">
-          <input type="text" id="search-input" class="focusable" placeholder="Sendung, Thema oder Sender suchen...">
-          <button id="search-btn" class="focusable">Suchen</button>
+        <div class="mediathek-header-row">
+          <h1>Mediathek</h1>
+          <div class="mediathek-tabs" role="tablist" aria-label="Mediathek">
+            <button id="mediathek-tab-search" class="mediathek-tab focusable active" role="tab" aria-selected="true" aria-controls="mediathek-panel-search" data-mediathek-tab="search">Suche</button>
+            <button id="mediathek-tab-history" class="mediathek-tab focusable" role="tab" aria-selected="false" aria-controls="mediathek-panel-history" data-mediathek-tab="history">Verlauf</button>
+          </div>
         </div>
-        <div id="mediathek-results" class="list"></div>
+        <section id="mediathek-panel-search" class="mediathek-panel active" role="tabpanel" aria-labelledby="mediathek-tab-search">
+          <div class="search-bar">
+            <input type="text" id="search-input" class="focusable" placeholder="Sendung, Thema oder Sender suchen...">
+            <button id="search-btn" class="focusable">Suchen</button>
+          </div>
+          <div id="mediathek-results" class="list"></div>
+        </section>
+        <section id="mediathek-panel-history" class="mediathek-panel" role="tabpanel" aria-labelledby="mediathek-tab-history" hidden>
+          <div id="mediathek-history" class="list"></div>
+        </section>
       </section>
       
       <!-- Info Ansicht -->

@@ -193,26 +193,30 @@ body {
 }
 
 /* Info */
-.info-header-row {
+.info-header-row,
+.mediathek-header-row {
   display: flex;
   align-items: center;
   gap: 48px;
   margin-bottom: 30px;
 }
 
-.info-header-row h1 {
+.info-header-row h1,
+.mediathek-header-row h1 {
   margin-bottom: 0;
   flex-shrink: 0;
 }
 
-.info-tabs {
+.info-tabs,
+.mediathek-tabs {
   display: flex;
   gap: 12px;
   margin-bottom: 0;
   border-bottom: 2px solid var(--zapp-border-subtle);
 }
 
-.info-tab {
+.info-tab,
+.mediathek-tab {
   border: 3px solid transparent;
   border-radius: 12px 12px 0 0;
   background: transparent;
@@ -222,10 +226,15 @@ body {
   padding: 14px 22px;
 }
 
-.info-tab.active {
+.info-tab.active,
+.mediathek-tab.active {
   border-bottom-color: var(--zapp-accent-pink);
   color: var(--zapp-text-primary);
   background-color: var(--zapp-bg-surface);
+}
+
+.mediathek-panel[hidden] {
+  display: none;
 }
 
 .info-content {
@@ -611,9 +620,53 @@ h2 {
   margin-bottom: 6px;
 }
 
+.history-watched-date {
+  color: var(--zapp-accent-pink-dark);
+  font-style: italic;
+}
+
 .result-title {
   font-size: 26px;
   font-weight: 700;
+}
+
+.history-item {
+  cursor: pointer;
+}
+
+.history-item-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-progress {
+  width: 100%;
+  max-width: 900px;
+  margin-top: 12px;
+}
+
+.history-progress-label {
+  margin-bottom: 6px;
+  color: var(--zapp-text-secondary);
+  font-size: 18px;
+}
+
+.history-progress-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background-color: var(--zapp-border-subtle);
+}
+
+.history-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background-color: var(--zapp-accent-pink);
+}
+
+.history-empty {
+  color: var(--zapp-text-secondary);
+  font-size: 24px;
 }
 
 /* Einstellungen */

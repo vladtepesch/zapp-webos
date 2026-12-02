@@ -1,5 +1,6 @@
 {
   "id": "de.mediathekview.zapp.webos",
+  "author": "vlad tepesch (https://github.com/vladtepesch)",
   "version": "1.0.0",
   "vendor": "MediathekView Community",
   "type": "web",

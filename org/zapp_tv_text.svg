@@ -23,14 +23,14 @@
      inkscape:pagecheckerboard="true"
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="2.1597223"
-     inkscape:cx="67.832796"
-     inkscape:cy="64.128616"
+     inkscape:cx="67.601284"
+     inkscape:cy="64.591638"
      inkscape:window-width="1771"
      inkscape:window-height="1177"
      inkscape:window-x="2061"
      inkscape:window-y="-8"
      inkscape:window-maximized="1"
-     inkscape:current-layer="layer1">
+     inkscape:current-layer="vector">
     <inkscape:page
        x="0"
        y="0"
@@ -127,7 +127,9 @@
        id="tspan1"
        style="font-style:normal;font-variant:normal;font-weight:normal;font-stretch:normal;font-size:25.679px;font-family:'Sans Serif Collection';-inkscape-font-specification:'Sans Serif Collection';fill:#ffffff;stroke-width:1.48148"
        x="258.13507"
-       y="158.40927">für WebOS</tspan></text>
+       y="158.40927">für<tspan
+   style="font-size:39.5062px"
+   id="tspan6"> </tspan>webOS</tspan></text>
   <text
      xml:space="preserve"
      style="font-size:71.1111px;line-height:1.15;font-family:sans-serif;text-align:center;letter-spacing:0px;word-spacing:0px;text-anchor:middle;stroke-width:1.48148"

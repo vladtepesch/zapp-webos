@@ -1,15 +1,15 @@
-![ZAPP for WebOs](res/readme/banner.png)
+![ZAPP for WebOS](res/readme/banner.png)
 
 
 ## Über
 
-"Zapp für WebOs" ist eine Neu-Implementierung der [Zapp App](https://github.com/mediathekview/zapp/tree/main) für das WebOS von LG-Fernsehern.
+"Zapp für webOS" ist eine Neu-Implementierung der [Zapp App](https://github.com/mediathekview/zapp/tree/main) für das webOS von LG-Fernsehern.
 
 Es gibt dir einen schnellen Zugang zu vielen deutschen öffentlich-rechtlichen Fernsehsendern. Schaue ARD, ZDF und andere Sender live oder aus der Mediathek.
 
 Features:
 
-- WebOs Client für MediathekView
+- WebOS Client für MediathekView
 - Live-Streams von über 30 Sendern
 - Schneller Sender-Wechsel
 - Aktuelle Programminformationen
@@ -28,3 +28,13 @@ Achtung: Wenn du die App außerhalb Deutschlands benutzt, können manche Sender 
 ![screenshot player menu](res/readme/Screenshot_playback_streams.png)
 
 ![screenshot settings](res/readme/Screenshot_settings.png)
+
+
+
+## Danksagung
+
+Vielen Dank an das [MediathekView](https://github.com/mediathekview/mediathekview) Team für die großartigen Webseiten, Apps und APIs zum Zugriff auf die Inhalte des öffentlichen Rundfunks.
+
+
+## Disclamer
+Mainly Build with Github Copilot

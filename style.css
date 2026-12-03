@@ -989,13 +989,30 @@ h2 {
   z-index: 3;
   top: 36px;
   left: 40px;
-  font-size: 40px;
-  width:64px;
-  height:64px;
-  padding: 0px;
+  width:80px;
+  height:80px;
+  padding: 14px;
+  
+  /* font-size: 40px; */
+  display: flex;
+  font-size: 0;
+
 }
 
-
+#player-back-btn::before {
+  content: '';
+  background-color: var(--zapp-text-primary);
+  -webkit-mask-image: url("res/ui/back.svg");
+  mask-image: url("res/ui/back.svg");
+  -webkit-mask-size: contain;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  width: 100%;
+  height: 100%;
+}
 
 #subtitle-btn.active {
   background-color: var(--zapp-accent-pink-dark);

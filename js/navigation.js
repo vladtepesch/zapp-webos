@@ -387,6 +387,8 @@ document.addEventListener('keydown', (e) => {
         playerSettingsBtn.click();
       } else if (document.activeElement === subtitleBtn) {
         subtitleBtn.click();
+      } else if (document.activeElement === playerBackBtn) {
+        playerBackBtn.click();
       } else {
         video.paused ? video.play() : video.pause();
       }

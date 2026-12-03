@@ -36,7 +36,9 @@ let subtitlesEnabled = localStorage.getItem(STORAGE_KEY_SUBTITLES) === 'true';
 // DOM-Elemente
 const video = document.getElementById('video-player');
 const playerOverlay = document.getElementById('player-overlay');
+const playerBackBtn = document.getElementById('player-back-btn');
 const playerHud = document.getElementById('player-hud');
+const progressTrack = document.getElementById('progress-track');
 const playerTitle = document.getElementById('player-title');
 const playerEpgInfo = document.getElementById('player-epg-info');
 const playerSettingsBtn = document.getElementById('player-settings-btn');

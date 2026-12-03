@@ -3,6 +3,7 @@ let activePlaybackProgressCallback = null;
 let playbackIndicatorTimeout = null;
 let playbackIsLoading = false;
 let playerReturnFocus = null;
+let timelineDragPointerId = null;
 
 const playbackIndicator = document.getElementById('player-playback-indicator');
 const playbackSymbol = document.getElementById('player-playback-symbol');
@@ -104,6 +105,8 @@ function updateTimelineUI() {
 
       const playheadRatio = Math.min(1, Math.max(0, 1 - offsetBehindLive / windowLength));
       const playheadPct = playheadRatio * 100;
+      progressTrack.setAttribute('aria-valuemax', String(windowLength));
+      progressTrack.setAttribute('aria-valuenow', String(Math.round(windowLength * playheadRatio)));
 
       // Aktuelle Sendung im Timeshift-Fenster hervorheben
       const show = activeChannelId ? epgCache[activeChannelId] : null;
@@ -159,6 +162,8 @@ function updateTimelineUI() {
     progressFillShow.style.width = '0%';
 
     const pct = duration > 0 ? Math.min(100, (current / duration) * 100).toFixed(2) : 0;
+    progressTrack.setAttribute('aria-valuemax', String(duration));
+    progressTrack.setAttribute('aria-valuenow', String(current));
     progressFillPre.style.width = `${pct}%`;
     progressThumb.style.left = `${pct}%`;
   }
@@ -166,6 +171,52 @@ function updateTimelineUI() {
 
 function setupPlayerTimeline() {
   setupPlaybackIndicator();
+  playerBackBtn.addEventListener('click', stopStream);
+  video.addEventListener('click', () => {
+    showHud();
+    video.paused ? video.play() : video.pause();
+  });
+  playerOverlay.addEventListener('mousemove', showHud);
+
+  const seekFromPointer = (event) => {
+    const bounds = progressTrack.getBoundingClientRect();
+    if (bounds.width <= 0) return;
+    const ratio = Math.min(1, Math.max(0, (event.clientX - bounds.left) / bounds.width));
+
+    if (isCurrentStreamLive) {
+      if (!video.seekable || video.seekable.length === 0) return;
+      const liveEdge = video.seekable.end(video.seekable.length - 1);
+      const seekStart = Math.max(
+        video.seekable.start(0),
+        liveEdge - (fixedRewindWindow > 0 ? fixedRewindWindow : liveEdge - video.seekable.start(0))
+      );
+      video.currentTime = seekStart + (liveEdge - seekStart) * ratio;
+    } else if (Number.isFinite(video.duration) && video.duration > 0) {
+      video.currentTime = video.duration * ratio;
+    }
+
+    updateTimelineUI();
+  };
+  progressTrack.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    timelineDragPointerId = event.pointerId;
+    progressTrack.classList.add('dragging');
+    playerOverlay.classList.add('timeline-dragging');
+    seekFromPointer(event);
+    showHud();
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (event.pointerId === timelineDragPointerId) seekFromPointer(event);
+  });
+  const endTimelineDrag = (event) => {
+    if (event.pointerId !== timelineDragPointerId) return;
+    timelineDragPointerId = null;
+    progressTrack.classList.remove('dragging');
+    playerOverlay.classList.remove('timeline-dragging');
+  };
+  document.addEventListener('pointerup', endTimelineDrag);
+  document.addEventListener('pointercancel', endTimelineDrag);
+
   video.addEventListener('timeupdate', () => {
     updateTimelineUI();
     reportPlaybackProgress();
@@ -727,6 +778,9 @@ function playStream(url, title, isLive = false, channelId = null, externalSubtit
 
 function stopStream() {
   clearTimeout(epgRefreshTimer);
+  timelineDragPointerId = null;
+  progressTrack.classList.remove('dragging');
+  playerOverlay.classList.remove('timeline-dragging');
   subtitleLoadId++;
   activeChannelId = null;
   playerSettingsOverlay.classList.add('hidden');
@@ -747,11 +801,14 @@ function stopStream() {
   }
   playerOverlay.classList.add('hidden');
 
-  if (playerReturnFocus && playerReturnFocus.isConnected && playerReturnFocus.offsetParent !== null) {
-    playerReturnFocus.focus();
-    playerReturnFocus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
+  const returnFocus = playerReturnFocus;
   playerReturnFocus = null;
+  if (returnFocus && returnFocus.isConnected && returnFocus.offsetParent !== null) {
+    returnFocus.focus();
+    returnFocus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  } else {
+    updateFocusables();
+  }
 }
 
 function isHudVisible() {

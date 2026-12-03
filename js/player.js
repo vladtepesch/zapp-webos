@@ -10,7 +10,7 @@ const playbackSymbol = document.getElementById('player-playback-symbol');
 function updatePlaybackIndicator(isPlaying, loading, persistent = false) {
   clearTimeout(playbackIndicatorTimeout);
   playbackIsLoading = loading;
-  playbackSymbol.src = isPlaying ? 'res/play.svg' : 'res/pause.svg';
+  playbackSymbol.src = isPlaying ? 'res/ui/play.svg' : 'res/ui/pause.svg';
   playbackIndicator.classList.toggle('loading', loading);
   playbackIndicator.classList.add('visible');
 

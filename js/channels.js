@@ -92,8 +92,8 @@ function createChannelLogo(channel, accentColor = channel.color || '#303f9f') {
   logoBox.className = 'channel-logo-box';
 
   const baseId = channel.id.split('_')[0];
-  const primaryLogo = `res/logos/${channel.logo_name}.svg`;
-  const fallbackLogo = `res/logos/channel_logo_${baseId}.svg`;
+  const primaryLogo = `res/channel_logos/${channel.logo_name}.svg`;
+  const fallbackLogo = `res/channel_logos/channel_logo_${baseId}.svg`;
   const img = document.createElement('img');
   img.className = 'channel-logo-img';
   img.src = primaryLogo;

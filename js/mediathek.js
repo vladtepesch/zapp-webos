@@ -100,6 +100,7 @@ function renderMediathekHistory() {
     main.appendChild(progress);
     row.appendChild(main);
     row.addEventListener('click', () => {
+      row.focus();
       const resumeAt = entry.completed ? 0 : currentTime;
       startMediathekPlayback(entry, resumeAt);
     });
@@ -240,7 +241,10 @@ function setupMediathekSearch() {
         details.appendChild(meta);
         details.appendChild(title);
         row.appendChild(details);
-        row.addEventListener('click', () => startMediathekPlayback(record, 0));
+        row.addEventListener('click', () => {
+          row.focus();
+          startMediathekPlayback(record, 0);
+        });
         resultsContainer.appendChild(row);
       });
       updateFocusables();

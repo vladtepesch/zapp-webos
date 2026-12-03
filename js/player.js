@@ -2,6 +2,7 @@
 let activePlaybackProgressCallback = null;
 let playbackIndicatorTimeout = null;
 let playbackIsLoading = false;
+let playerReturnFocus = null;
 
 const playbackIndicator = document.getElementById('player-playback-indicator');
 const playbackSymbol = document.getElementById('player-playback-symbol');
@@ -626,6 +627,11 @@ async function updatePlayerEpg(channelId) {
 }
 
 function playStream(url, title, isLive = false, channelId = null, externalSubtitleUrl = null, playbackOptions = null) {
+  if (playerOverlay.classList.contains('hidden')) {
+    const activeElement = document.activeElement;
+    playerReturnFocus = activeElement.classList.contains('focusable') ? activeElement : null;
+  }
+
   reportPlaybackProgress(true);
   activePlaybackProgressCallback = null;
   const requestId = ++subtitleLoadId;
@@ -740,6 +746,12 @@ function stopStream() {
     hls = null;
   }
   playerOverlay.classList.add('hidden');
+
+  if (playerReturnFocus && playerReturnFocus.isConnected && playerReturnFocus.offsetParent !== null) {
+    playerReturnFocus.focus();
+    playerReturnFocus.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  playerReturnFocus = null;
 }
 
 function isHudVisible() {

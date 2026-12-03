@@ -75,7 +75,10 @@ function renderChannelGrid() {
 
     card.appendChild(leftCol);
     card.appendChild(rightCol);
-    card.addEventListener('click', () => playStream(channel.stream_url, channel.name, true, channel.id));
+    card.addEventListener('click', () => {
+      card.focus();
+      playStream(channel.stream_url, channel.name, true, channel.id);
+    });
     grid.appendChild(card);
 
     fetchChannelEpg(channel.id, rightCol);

@@ -1,9 +1,13 @@
 {
   "dependencies": {
-    "marked": "^17.0.1"
+    "hls.js": "^1.7.4",
+    "marked": "^17.0.6"
   },
   "scripts": {
-  "package": "ares-package . -o ./.build -e \".build\" -e \"node_modules\" -e \".git\" -e \"org\" -e \"package.json\" -e \"package-lock.json\"",
-    "install": "npm run package && node -e \"const fs=require('fs'),cp=require('child_process'),path=require('path'); const dir='.build'; const builds=fs.readdirSync(dir).filter(name=>name.endsWith('.ipk')).map(name=>({name:path.join(dir,name),mtime:fs.statSync(path.join(dir,name)).mtimeMs})).sort((a,b)=>b.mtime-a.mtime); if(!builds.length) throw new Error('No IPK build found in .build'); cp.execSync('ares-install --device lgtv \\\"'+builds[0].name+'\\\"',{stdio:'inherit'})\""
+    "start": "npx --yes http-server . -a 127.0.0.1 -p 8080 -c-1", 
+    "copylib": "cp -r node_modules/hls.js/dist/hls.min.js ./hls.min.js && cp -r node_modules/marked/lib/marked.umd.js ./marked.min.js",
+
+    "package": "npm run copylib && ares-package . -o ./.build -e \".build\" -e \"node_modules\" -e \".git\" -e \"org\" -e \"package.json\" -e \"package-lock.json\"",
+    "deploy": "npm run package && node -e \"const fs=require('fs'),cp=require('child_process'),path=require('path'); const dir='.build'; const builds=fs.readdirSync(dir).filter(name=>name.endsWith('.ipk')).map(name=>({name:path.join(dir,name),mtime:fs.statSync(path.join(dir,name)).mtimeMs})).sort((a,b)=>b.mtime-a.mtime); if(!builds.length) throw new Error('No IPK build found in .build'); cp.execSync('ares-install --device lgtv \\\"'+builds[0].name+'\\\"',{stdio:'inherit'})\""
   }
 }
